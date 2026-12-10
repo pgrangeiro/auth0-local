@@ -42,6 +42,6 @@ the simulator does not implement those endpoints.
 
 ## Open decisions
 
-Runnable configuration and platform instructions depend on the unresolved
-networking, identity-state, and registration-gate choices in the other features.
-Do not publish invented setup commands as working instructions.
+Local HTTPS, identity storage, and the registration-gate signup contract are
+documented in their feature guides. The complete integration flow remains
+dependent on the unimplemented token and JWKS features.

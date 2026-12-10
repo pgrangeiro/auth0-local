@@ -1,0 +1,11 @@
+services:
+  app:
+    environment:
+      NODE_EXTRA_CA_CERTS: /run/tls/gate-ca.pem
+    volumes:
+      - type: bind
+        source: ${GATE_CA_PATH:?Set GATE_CA_PATH to the gate public CA certificate}
+        target: /run/tls/gate-ca.pem
+        read_only: true
+        bind:
+          create_host_path: false

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 
 const mode = process.argv[2];
 assert(
-  ['create', 'verify', 'verify-reset'].includes(mode ?? ''),
+  ['create', 'verify', 'verify-reset', 'verify-signup'].includes(mode ?? ''),
   'Invalid fixture mode',
 );
 const uri = getDatabaseUri(process.env);
@@ -28,6 +28,20 @@ try {
     await consumer.insertOne({
       marker: 'preserved',
       subject: identity.subject,
+    });
+  } else if (mode === 'verify-signup') {
+    const identity = await authenticateIdentity.execute({
+      connection: 'fixture',
+      email: 'signup@example.test',
+      password: 'synthetic-signup-password',
+    });
+    assert(identity);
+    const credentials = await store.repository.find(
+      'fixture',
+      'signup@example.test',
+    );
+    assert.deepEqual(credentials?.userMetadata, {
+      nested: { value: 'synthetic' },
     });
   } else {
     const sentinel = await consumer.findOne({ marker: 'preserved' });

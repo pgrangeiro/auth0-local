@@ -35,8 +35,12 @@ organization does not change the storage and reset contracts below.
 - Passwords use asynchronous scrypt with a random 16-byte salt, a 64-byte key,
   N=131072, r=8 and p=1. Stored hashes use the `scrypt-v1` format and verification
   uses timing-safe comparison. Empty passwords cannot be created.
-- Internal creation/verification operations are available for later features.
-  They do not expose signup, token, or administrative HTTP endpoints.
+- Registration-gated signup is exposed over HTTP. Internal verification is
+  available for the future token feature; token and administrative HTTP
+  endpoints are not implemented.
+- Signup metadata is stored as JSON with the identity, including any grants;
+  legacy records without metadata are read as an empty object. Use synthetic
+  data only. See [database signup](03-database-signup.md).
 - Unknown identities and wrong passwords produce a credential mismatch.
   Corrupt stored records, unsupported hashes, and storage failures are explicit
   errors, not credential mismatches.
@@ -76,7 +80,7 @@ start the app concurrently with reset.
 
 ## Open decisions
 
-- Signup password-strength policy and HTTP validation/error mapping belong to
-  the signup feature.
+- Signup does not enforce a password-strength policy; HTTP validation and error
+  mapping are described in [database signup](03-database-signup.md).
 - Signing-key persistence is a separate lifecycle decision; persistent
   identities alone do not guarantee continued validity of older tokens.

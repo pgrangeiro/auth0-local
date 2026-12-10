@@ -1,0 +1,21 @@
+services:
+  app:
+    depends_on:
+      gate:
+        condition: service_healthy
+  gate:
+    image: node:26.15.0-alpine
+    command: ['node', '/fixture/registration-gate.mjs']
+    volumes:
+      - ./tests/integration/fixtures/registration-gate.mjs:/fixture/registration-gate.mjs:ro
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.status===204?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 2s
+      timeout: 2s
+      retries: 15

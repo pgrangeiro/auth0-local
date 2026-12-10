@@ -4,8 +4,15 @@ import type { CreateIdentityInput } from '#domain/identity/create-identity.use-c
 import { initializeIdentityStore } from '#infrastructure/dependency-injection/initialize-identity-store';
 import { initializeIdentities } from '#infrastructure/dependency-injection/initialize-identities';
 import { PasswordScryptProviderAdapter } from '#infrastructure/cryptography/password-scrypt.provider.adapter';
+import { SignupUseCase } from '#domain/identity/signup.use-case';
+import { buildApp } from '#infrastructure/api/app';
+import { getHttpsConfig } from '#infrastructure/config/https.config';
 import { createConnection, type Connection } from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import {
   afterAll,
   afterEach,
@@ -17,6 +24,9 @@ import {
 } from 'vitest';
 
 describe('MongoDB identity persistence', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'auth0-signup-mongo-'));
+  const cert = join(directory, 'cert.pem');
+  const key = join(directory, 'key.pem');
   let database: MongoMemoryServer;
   let store: Awaited<ReturnType<typeof initializeIdentityStore>>;
   let observer: Connection;
@@ -31,6 +41,25 @@ describe('MongoDB identity persistence', () => {
     initializeIdentities(store.repository).authenticateIdentity.execute(input);
 
   beforeAll(async () => {
+    execFileSync(
+      'openssl',
+      [
+        'req',
+        '-x509',
+        '-newkey',
+        'rsa:2048',
+        '-nodes',
+        '-keyout',
+        key,
+        '-out',
+        cert,
+        '-days',
+        '1',
+        '-subj',
+        '/CN=localhost',
+      ],
+      { stdio: 'ignore' },
+    );
     database = await MongoMemoryServer.create({
       binary: { version: '8.0.38' },
     });
@@ -48,15 +77,25 @@ describe('MongoDB identity persistence', () => {
   afterAll(async () => {
     await observer?.close();
     await database?.stop();
+    rmSync(directory, { recursive: true, force: true });
   });
 
   it('preserves credentials and subject across client reconnection', async () => {
-    const created = await createIdentity(input);
+    const metadata = {
+      nested: { flag: true },
+      'a.b': [1, null],
+      ['__proto__']: { value: 'synthetic' },
+    };
+    const created = await createIdentity({ ...input, userMetadata: metadata });
     const stored = await observer.collection('identities').findOne({});
     expect(stored).not.toHaveProperty('password');
     expect(stored?.passwordHash).not.toContain(input.password);
     await store.close();
     store = await initializeIdentityStore(database.getUri());
+    expect(
+      (await store.repository.find(input.connection, 'local@example.test'))
+        ?.userMetadata,
+    ).toEqual(metadata);
     expect(
       await authenticateIdentity({
         ...input,
@@ -88,6 +127,10 @@ describe('MongoDB identity persistence', () => {
       connection: legacy.connection,
       email: legacy.email,
     });
+    expect(
+      (await store.repository.find(input.connection, 'local@example.test'))
+        ?.userMetadata,
+    ).toEqual({});
     const stored = await collection.findOne({ _id: insertedId });
     expect(stored).toEqual({ ...legacy, _id: insertedId });
   });
@@ -164,5 +207,78 @@ describe('MongoDB identity persistence', () => {
     );
     await store.close();
     await expect(authenticateIdentity(input)).rejects.toThrow();
+  });
+
+  it('rejects invalid stored metadata instead of hiding corruption', async () => {
+    await createIdentity(input);
+    await observer
+      .collection('identities')
+      .updateOne({}, { $set: { userMetadataJson: '[]' } });
+    await expect(authenticateIdentity(input)).rejects.toThrow(
+      'Invalid stored identity metadata',
+    );
+  });
+
+  it('creates HTTP signup only after confirmation and preserves metadata and credentials', async () => {
+    let confirmed = false;
+    const gate = {
+      check: async () =>
+        confirmed ? ('confirmed' as const) : ('rejected' as const),
+    };
+    const signup = new SignupUseCase(
+      gate,
+      initializeIdentities(store.repository).createIdentity,
+    );
+    const app = buildApp(
+      getHttpsConfig({ TLS_CERT_PATH: cert, TLS_KEY_PATH: key }),
+      signup,
+    );
+    const metadata = { profile: { theme: 'dark', choices: [1, null] } };
+    const payload = {
+      client_id: 'synthetic-client',
+      connection: input.connection,
+      email: input.email,
+      password: input.password,
+      user_metadata: metadata,
+    };
+    try {
+      expect(
+        (
+          await app.inject({
+            method: 'POST',
+            url: '/dbconnections/signup',
+            payload,
+          })
+        ).statusCode,
+      ).toBe(403);
+      expect(await observer.collection('identities').countDocuments()).toBe(0);
+      confirmed = true;
+      const response = await app.inject({
+        method: 'POST',
+        url: '/dbconnections/signup',
+        payload,
+      });
+      expect(response.statusCode).toBe(200);
+      const identity = await authenticateIdentity(input);
+      expect(response.json()).toEqual({
+        _id: identity?.subject,
+        email: input.email,
+      });
+      expect(
+        (await store.repository.find(input.connection, 'local@example.test'))
+          ?.userMetadata,
+      ).toEqual(metadata);
+      expect(
+        (
+          await app.inject({
+            method: 'POST',
+            url: '/dbconnections/signup',
+            payload,
+          })
+        ).statusCode,
+      ).toBe(409);
+    } finally {
+      await app.close();
+    }
   });
 });

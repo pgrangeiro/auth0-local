@@ -6,12 +6,14 @@ import {
 import { identityKey } from '#domain/identity/identity-key';
 import type { IdentityRepositoryPort } from '#domain/identity/identity.repository.port';
 import type { PasswordCryptographyProviderPort } from '#domain/identity/password-cryptography.provider.port';
+import type { JsonObject } from '#domain/identity/user-metadata';
 import { randomUUID } from 'node:crypto';
 
 type CreateIdentityInput = {
   connection: string;
   email: string;
   password: string;
+  userMetadata?: JsonObject;
 };
 
 class CreateIdentityUseCase {
@@ -33,6 +35,7 @@ class CreateIdentityUseCase {
       subject: `auth0|${randomUUID()}`,
       email: input.email,
       passwordHash: await this.passwords.hashPassword(input.password),
+      userMetadata: input.userMetadata ?? {},
     };
     await this.repository.insert(identity);
     return publicIdentity(identity);

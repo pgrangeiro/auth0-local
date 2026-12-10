@@ -10,6 +10,7 @@ services:
       TLS_KEY_PATH: /run/tls/key.pem
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
       MONGODB_URI: mongodb://mongodb:27017
+      REGISTRATION_GATE_URL: ${REGISTRATION_GATE_URL:-}
     depends_on:
       mongodb:
         condition: service_healthy

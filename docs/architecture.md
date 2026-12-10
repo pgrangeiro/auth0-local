@@ -20,6 +20,9 @@ src/
       duplicate-identity.error.ts
       identity.repository.port.ts
       password-cryptography.provider.port.ts
+      registration-gate.provider.port.ts
+      user-metadata.ts
+      signup.use-case.ts
       create-identity.use-case.ts
       authenticate-identity.use-case.ts
   infrastructure/
@@ -27,11 +30,15 @@ src/
       app.ts
       plugins/cors.ts
       routes/health.ts
+      routes/signup.ts
     config/
       https.config.ts
       mongodb.config.ts
+      registration-gate.config.ts
     cryptography/
       password-scrypt.provider.adapter.ts
+    gateways/
+      registration-gate-http.provider.adapter.ts
     persistence/
       database-mongoose.connection.adapter.ts
       identity/
@@ -56,8 +63,7 @@ tests/
     fixtures/
 ```
 
-Create folders only for implemented responsibilities. Introduce external
-gateway adapters when integration requires them, not as empty scaffolding.
+Create folders only for implemented responsibilities.
 Do not add an application directory, generic shared layer, or DI framework.
 
 ## Dependency direction
@@ -93,6 +99,8 @@ Never return credential state from public interfaces.
 identity-only deletion. `PasswordCryptographyProviderPort` owns password hashing and
 verification contracts. Creation and authentication use cases depend on those
 ports instead of concrete adapters.
+The signup use case checks a registration gate before identity creation. The
+gate port receives synthetic signup data and returns explicit outcomes.
 
 Preserve connection-scoped normalized-email uniqueness, case-sensitive
 connections, original email, stable `auth0|<UUID>` subjects, and unmodified
@@ -106,13 +114,16 @@ keep natural names rather than artificial role suffixes.
 ## Infrastructure
 
 - **API:** Fastify app construction, HTTPS certificate loading, CORS hooks,
-  health routes, schemas, and HTTP error mapping. Keep app construction separate
-  from socket binding so integration tests can use `app.inject()`.
+  health routes, Zod request schemas, and HTTP error mapping. Keep app
+  construction separate from socket binding so integration tests can use
+  `app.inject()`.
 - **Configuration:** typed, startup-owned environment validation. Domain and
   route code must not read `process.env`.
 - **Cryptography:** the scrypt adapter owns its existing cost parameters,
   versioned salt/hash format, and timing-safe verification. Share format
   validation where required rather than duplicating it.
+- **Gateways:** the registration gate adapter sends the configured local
+  request with a bounded timeout, no redirects or retries, and verified HTTPS.
 - **Persistence:** the connection adapter owns isolated connection lifetime and
   finite timeouts. The identity model owns schema and index declarations; the
   repository adapter owns queries, raw-record mapping/validation, duplicate-key
@@ -183,6 +194,6 @@ confirmed stopped-app reset using task-owned synthetic resources.
 ## Scope
 
 This is a local development simulator, not a deployable identity provider.
-Organization does not introduce signup/token endpoints, signing-key lifecycle,
-new persistence behavior, or a complete DDD framework. Feature behavior is
-specified separately in the [feature index](README.md).
+The token endpoint, signing-key lifecycle, and a complete DDD framework are not
+implemented. Feature behavior is specified separately in the
+[feature index](README.md).

@@ -1,6 +1,10 @@
 import { buildApp } from '#infrastructure/api/app';
 import { getHttpsConfig } from '#infrastructure/config/https.config';
 import { getDatabaseUri } from '#infrastructure/config/mongodb.config';
+import { getRegistrationGateUrl } from '#infrastructure/config/registration-gate.config';
+import { SignupUseCase } from '#domain/identity/signup.use-case';
+import { initializeIdentities } from '#infrastructure/dependency-injection/initialize-identities';
+import { RegistrationGateHttpProviderAdapter } from '#infrastructure/gateways/registration-gate-http.provider.adapter';
 import {
   initializeIdentityStore,
   type IdentityStore,
@@ -21,14 +25,22 @@ const startServer = async (): Promise<void> => {
   try {
     const config = getHttpsConfig(process.env);
     const uri = getDatabaseUri(process.env);
-    app = buildApp(config);
+    const gateUrl = getRegistrationGateUrl(process.env);
     store = await initializeIdentityStore(uri);
+    const identities = initializeIdentities(store.repository);
+    app = buildApp(
+      config,
+      new SignupUseCase(
+        new RegistrationGateHttpProviderAdapter(gateUrl),
+        identities.createIdentity,
+      ),
+    );
     await app.listen({ port: config.port, host: config.host });
     console.log('Local development only; not a deployable identity provider.');
     console.log(`HTTPS readiness server listening at ${config.issuer}`);
   } catch {
     console.error(
-      'Simulator startup failed; check HTTPS and MongoDB configuration',
+      'Simulator startup failed; check HTTPS, MongoDB and registration gate configuration',
     );
     process.exitCode = 1;
     try {

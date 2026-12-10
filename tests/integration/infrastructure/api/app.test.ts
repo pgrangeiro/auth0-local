@@ -1,11 +1,21 @@
-import { buildApp } from '#infrastructure/api/app';
-import { getHttpsConfig } from '#infrastructure/config/https.config';
+import { buildApp as createApp } from '#infrastructure/api/app';
+import {
+  getHttpsConfig,
+  type HttpsConfig,
+} from '#infrastructure/config/https.config';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { request } from 'node:https';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+
+const buildApp = (config: HttpsConfig) =>
+  createApp(config, {
+    async execute() {
+      throw new Error('Unexpected signup');
+    },
+  });
 
 describe('HTTPS readiness and CORS', () => {
   const directory = mkdtempSync(join(tmpdir(), 'auth0-local-tls-'));
@@ -158,7 +168,7 @@ describe('HTTPS readiness and CORS', () => {
   });
 
   it.each(['/dbconnections/signup', '/oauth/token'])(
-    'permits preflight but does not implement %s',
+    'permits preflight for %s',
     async (path) => {
       await start();
       const preflight = await send(
@@ -180,7 +190,7 @@ describe('HTTPS readiness and CORS', () => {
         preflight.headers['access-control-allow-credentials'],
       ).toBeUndefined();
       const response = await send(path, { Origin: origin }, 'POST');
-      expect(response.status).toBe(404);
+      expect(response.status).toBe(path === '/oauth/token' ? 404 : 400);
       expect(response.headers['access-control-allow-origin']).toBe(origin);
       expect(response.headers.vary).toBe('Origin');
     },
