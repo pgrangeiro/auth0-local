@@ -1,7 +1,11 @@
 # Planned features
 
-These documents describe planned behavior, not implemented capabilities.
-The current project exposes only a readiness endpoint.
+This simulator is for local development only, not a deployable identity provider.
+Use synthetic accounts; do not expose it to real users.
+
+These documents describe the feature scope. Local HTTPS and CORS are implemented;
+the remaining authentication features are planned. The project still exposes
+only a readiness endpoint, not working authentication routes.
 
 The first version simulates a focused Auth0 database-signup and password-grant
 flow for local web, iOS simulator, and Android emulator development. It is not
@@ -17,7 +21,7 @@ in place.
 | [Persistent test identities](02-test-identities.md)                 | Identity storage and explicit reset                 | FR-3; AC-5             |
 | [Database signup and registration gate](03-database-signup.md)      | Signup contract and external pre-registration check | FR-2; AC-3, AC-4       |
 | [Password grant and JWT verification](04-password-grant.md)         | Authentication, RS256 tokens, JWKS                  | FR-4, FR-5; AC-6, AC-7 |
-| [Development isolation and safe failures](05-development-safety.md) | Production separation, sensitive-data handling      | FR-7; AC-9             |
+| [Development isolation and safe failures](05-development-safety.md) | Local isolation, sensitive-data handling            | FR-7; AC-9             |
 | [Local integration guide](06-integration-guide.md)                  | Runnable setup and full-flow verification           | FR-8; AC-2, AC-10      |
 
 The identifiers retain traceability to the source specification. These
@@ -38,4 +42,4 @@ any private repository.
   implemented here.
 - Unresolved choices remain explicit in each feature. No database, reset
   interface, hostname, or additional Auth0 feature is selected by this breakdown.
-- Local success does not verify real Auth0 tenant settings or deployed Actions.
+- Local success does not verify real Auth0 tenant settings or real-provider Actions.

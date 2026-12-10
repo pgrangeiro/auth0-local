@@ -5,5 +5,24 @@ services:
       target: runtime
     environment:
       HOST: 0.0.0.0
+      ISSUER: https://localhost:8443/
+      TLS_CERT_PATH: /run/tls/cert.pem
+      TLS_KEY_PATH: /run/tls/key.pem
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
+    group_add:
+      - '${TLS_GID:-1000}'
+    volumes:
+      - type: bind
+        source: ${TLS_CERT_PATH:-./.certs/cert.pem}
+        target: /run/tls/cert.pem
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${TLS_KEY_PATH:-./.certs/key.pem}
+        target: /run/tls/key.pem
+        read_only: true
+        bind:
+          create_host_path: false
     ports:
-      - '127.0.0.1:3100:3000'
+      - '127.0.0.1:8443:8443'

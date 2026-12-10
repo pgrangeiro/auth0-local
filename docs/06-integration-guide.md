@@ -2,7 +2,7 @@
 
 ## Outcome
 
-Provide verified instructions for running the simulator and connecting a client
+Provide verified instructions for running the local-only simulator and connecting a client
 and consumer API without referring to private projects.
 
 ## Required documentation
@@ -38,7 +38,7 @@ the simulator does not implement those endpoints.
   without losing identities, and explicitly resets simulator identities
   (FR-8; AC-10).
 - No instructions claim that simulator success verifies real Auth0 tenant
-  settings or deployed Actions.
+  settings or real-provider Actions.
 
 ## Open decisions
 

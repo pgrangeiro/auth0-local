@@ -3,12 +3,18 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "imports": {
+    "#src/*": {
+      "development": "./src/*.ts",
+      "default": "./dist/*.js"
+    }
+  },
   "packageManager": "pnpm@12.23.0",
   "engines": {
     "node": ">=26 <27"
   },
   "scripts": {
-    "dev": "nodemon --legacy-watch --watch src --ext ts --exec node src/server.ts",
+    "dev": "nodemon --legacy-watch --watch src --ext ts --exec \"node --conditions=development\" src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit && tsc --project tsconfig.test.json",
@@ -30,5 +36,8 @@
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.75.0",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "fastify": "^5.12.8"
   }
 }

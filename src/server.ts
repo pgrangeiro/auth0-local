@@ -1,19 +1,25 @@
-import { createReadinessServer } from './readiness.ts';
+import { buildApp } from '#src/app';
+import { getHttpsConfig } from '#src/config';
 
-const server = createReadinessServer();
-const host = process.env.HOST ?? '127.0.0.1';
+const config = getHttpsConfig(process.env);
+const app = buildApp(config);
 
-server.listen(3000, host, () => {
-  console.log(`Readiness server listening on ${host}:3000`);
-});
+try {
+  await app.listen({ port: config.port, host: config.host });
+  console.log('Local development only; not a deployable identity provider.');
+  console.log(`HTTPS readiness server listening at ${config.issuer}`);
+} catch {
+  console.error('HTTPS server failed to listen');
+  process.exitCode = 1;
+}
 
-const shutdown = () => {
-  server.close((error) => {
-    if (error) {
-      console.error('Failed to close readiness server', error);
-      process.exitCode = 1;
-    }
-  });
+const shutdown = async () => {
+  try {
+    await app.close();
+  } catch {
+    console.error('Failed to close HTTPS server');
+    process.exitCode = 1;
+  }
 };
 
 process.once('SIGINT', shutdown);

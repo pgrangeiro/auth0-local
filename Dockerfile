@@ -16,8 +16,12 @@ COPY tsconfig.json ./
 COPY src ./src
 RUN pnpm build
 
+FROM dependencies AS runtime-dependencies
+RUN pnpm install --prod --frozen-lockfile --ignore-scripts
+
 FROM node:26.15.0-alpine AS runtime
 WORKDIR /app
+COPY --from=runtime-dependencies --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/package.json ./
 COPY --from=build --chown=node:node /app/dist ./dist
 USER node

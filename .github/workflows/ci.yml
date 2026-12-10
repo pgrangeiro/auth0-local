@@ -45,6 +45,21 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4.2.2
+      - name: Generate temporary TLS certificates
+        run: |
+          mkdir -p "${RUNNER_TEMP}/tls"
+          export TLS_CERT_PATH="${RUNNER_TEMP}/tls/cert.pem"
+          export TLS_KEY_PATH="${RUNNER_TEMP}/tls/key.pem"
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout "${RUNNER_TEMP}/tls/ca-key.pem" -out "${RUNNER_TEMP}/tls/ca.pem" -days 1 -subj "/CN=Local test CA"
+          openssl req -new -newkey rsa:2048 -nodes -keyout "${TLS_KEY_PATH}" -out "${RUNNER_TEMP}/tls/server.csr" -subj "/CN=localhost"
+          printf 'subjectAltName=DNS:localhost,IP:127.0.0.1,IP:::1\nextendedKeyUsage=serverAuth\n' > "${RUNNER_TEMP}/tls/extensions"
+          openssl x509 -req -in "${RUNNER_TEMP}/tls/server.csr" -CA "${RUNNER_TEMP}/tls/ca.pem" -CAkey "${RUNNER_TEMP}/tls/ca-key.pem" -CAcreateserial -out "${TLS_CERT_PATH}" -days 1 -extfile "${RUNNER_TEMP}/tls/extensions"
+          chmod 640 "${TLS_KEY_PATH}"
+          {
+            echo "TLS_CERT_PATH=${TLS_CERT_PATH}"
+            echo "TLS_KEY_PATH=${TLS_KEY_PATH}"
+            echo "TLS_GID=$(id -g)"
+          } >> "${GITHUB_ENV}"
       - name: Start compiled service
         if: matrix.mode == 'compiled'
         run: docker compose -f compose.yaml up --build --detach
@@ -53,8 +68,10 @@ jobs:
         run: docker compose -f compose.yaml -f compose.dev.yaml up --build --detach
       - name: Check readiness
         run: |
-          response="$(curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 1 --max-time 2 http://127.0.0.1:3100/health)"
+          response="$(curl --cacert "${RUNNER_TEMP}/tls/ca.pem" --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 1 --max-time 2 https://localhost:8443/health)"
           test "${response}" = '{"status":"ok"}'
       - name: Stop services
         if: always()
-        run: docker compose -f compose.yaml -f compose.dev.yaml down
+        run: |
+          docker compose -f compose.yaml -f compose.dev.yaml down
+          rm -f "${RUNNER_TEMP}/tls/ca-key.pem" "${RUNNER_TEMP}/tls/ca.pem" "${RUNNER_TEMP}/tls/server.csr" "${RUNNER_TEMP}/tls/extensions" "${RUNNER_TEMP}/tls/ca.srl" "${TLS_CERT_PATH}" "${TLS_KEY_PATH}"
