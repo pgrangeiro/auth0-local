@@ -24,6 +24,9 @@ execution, MongoDB and the registration gate must be reachable from the host.
 See [HTTPS setup](docs/01-local-https.md) for the `pnpm dev` command and
 configuration. Direct Node execution uses dotenv; `DOTENV_CONFIG_PATH` can
 select an alternative configuration file. Compose uses `--env-file` instead.
+The default configuration file is optional; missing required settings still
+fail startup. Compose supplies its own container host, issuer, MongoDB URI,
+and TLS paths; the configured TLS paths select the host files to mount.
 
 The simulator stores its unencrypted private signing key in the local MongoDB
 volume. See [identity reset](docs/02-test-identities.md#explicit-reset) and
