@@ -40,6 +40,8 @@ that signup is permitted.
 - Whether the gate path is fixed or configurable. Optional/ungated signup is
   not part of the current specification.
 - Duplicate-user and malformed-request status codes and response bodies.
-- Password policy, email normalization, and client/connection validation.
+- Password-strength policy and client/connection HTTP validation. Identity
+  matching is fixed by [test identities](02-test-identities.md): connection plus
+  trimmed/lowercased email, preserving supplied email separately.
 - Operational recovery after claim confirmation; automatic recovery is outside
   the current scope.

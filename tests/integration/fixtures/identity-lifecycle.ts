@@ -1,0 +1,45 @@
+import { authenticateIdentity, createIdentity } from '#src/identities/identity';
+import { connectIdentityStore, getDatabaseUri } from '#src/persistence/mongodb';
+import { createConnection } from 'mongoose';
+import assert from 'node:assert/strict';
+
+const mode = process.argv[2];
+assert(
+  ['create', 'verify', 'verify-reset'].includes(mode ?? ''),
+  'Invalid fixture mode',
+);
+const uri = getDatabaseUri(process.env);
+const store = await connectIdentityStore(uri);
+const observer = createConnection(uri, { dbName: 'auth0_local' });
+try {
+  await observer.asPromise();
+  const consumer = observer.collection('consumer_fixture');
+  const input = {
+    connection: 'fixture',
+    email: 'fixture@example.test',
+    password: 'synthetic-test-password',
+  };
+  if (mode === 'create') {
+    const identity = await createIdentity(store.repository, input);
+    await consumer.insertOne({
+      marker: 'preserved',
+      subject: identity.subject,
+    });
+  } else {
+    const sentinel = await consumer.findOne({ marker: 'preserved' });
+    assert(sentinel);
+    const identity = await authenticateIdentity(store.repository, input);
+    if (mode === 'verify-reset') assert.equal(identity, null);
+    else {
+      assert(identity);
+      assert.equal(identity.subject, sentinel.subject);
+    }
+  }
+  console.log('Synthetic identity lifecycle check passed');
+} finally {
+  try {
+    await store.close();
+  } finally {
+    await observer.close();
+  }
+}

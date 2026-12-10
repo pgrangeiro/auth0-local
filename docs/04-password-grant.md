@@ -39,7 +39,8 @@ simulator.
 
 ## Open decisions
 
-- Token lifetime, token uniqueness mechanism, and subject format.
+- Token lifetime and token uniqueness mechanism. Identity subjects use the
+  stable `auth0|<UUID>` format from [test identities](02-test-identities.md).
 - Signing-key generation, storage, rotation, and restart behavior.
 - Exact validation of client ID, audience, unsupported grant types, and
   malformed requests.

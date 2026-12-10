@@ -7,9 +7,9 @@ A local Auth0 simulator for developing without contacting Auth0.
 
 ## Status
 
-The simulator has not been implemented. The current Fastify service only exposes
-an HTTPS readiness endpoint and browser CORS handling; it does not accept
-credentials or simulate Auth0.
+The Fastify service exposes HTTPS readiness and browser CORS handling. Internal
+identity storage and password verification are implemented with Mongoose/MongoDB;
+signup and token endpoints are not yet implemented.
 
 The intended first version supports local web, iOS simulator, and Android
 emulator development. It is not a complete Auth0 replacement and does not
@@ -21,11 +21,13 @@ Planned capabilities are described in the [feature documentation](docs/README.md
 
 - Docker and Docker Compose. The commands below use the standalone
   `docker-compose` command.
-- For running checks outside Docker: Node.js 26 and pnpm 12.23.0.
+- For running checks or the reset CLI outside Docker: Node.js 26 and pnpm 12.23.0.
 - For the local secret scan: Gitleaks 8.30.1.
 - For local certificate setup: mkcert. TLS integration tests use OpenSSL.
 
-The container uses Node.js 26.15.0 on Alpine.
+The app container uses Node.js 26.15.0 on Alpine. Compose runs MongoDB 8.0.38
+without a published database port. MongoDB integration tests download an
+isolated matching binary on first use; they do not require Compose.
 
 ## Run
 
@@ -64,6 +66,30 @@ the Docker network. Authentication routes still return `404`.
 ```sh
 curl --cacert "$(mkcert -CAROOT)/rootCA.pem" https://localhost:8443/health
 ```
+
+### Identity persistence and reset
+
+Compose stores synthetic identities in its `identities` named volume. Ordinary
+stops and container recreation preserve it; `down --volumes` deletes it.
+The app requires `MONGODB_URI` (set to `mongodb://mongodb:27017` in Compose).
+The simulator uses the `auth0_local` database's `identities` collection.
+
+After installing dependencies and building the selected app image:
+
+```sh
+pnpm identities:reset --confirm
+# For source-watching execution:
+pnpm identities:reset --confirm --development
+```
+
+Reset stops the selected Compose app, removes only simulator identities, and
+leaves the app stopped. MongoDB must be running. Restart with the corresponding
+`docker-compose up` command. Do not start other writers against that database
+during reset; independently running processes are not coordinated.
+Missing confirmation makes no changes.
+
+See [test identities](docs/02-test-identities.md) for matching rules and reset
+boundaries. Reset does not clear consumer data or revoke existing tokens/sessions.
 
 ## Checks
 

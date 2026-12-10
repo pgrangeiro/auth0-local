@@ -17,6 +17,7 @@
     "dev": "nodemon --legacy-watch --watch src --ext ts --exec \"node --conditions=development\" src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
+    "identities:reset": "node --conditions=development src/cli/reset-compose.ts",
     "typecheck": "tsc --noEmit && tsc --project tsconfig.test.json",
     "lint": "eslint .",
     "format": "prettier --write .",
@@ -31,6 +32,7 @@
     "eslint": "^10.16.0",
     "globals": "^17.15.0",
     "husky": "^9.1.7",
+    "mongodb-memory-server": "^12.0.0",
     "nodemon": "^3.1.14",
     "prettier": "^3.10.2",
     "typescript": "~6.0.3",
@@ -38,6 +40,7 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "fastify": "^5.12.8"
+    "fastify": "^5.12.8",
+    "mongoose": "^9.13.3"
   }
 }

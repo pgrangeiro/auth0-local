@@ -3,15 +3,16 @@
 This simulator is for local development only, not a deployable identity provider.
 Use synthetic accounts; do not expose it to real users.
 
-These documents describe the feature scope. Local HTTPS and CORS are implemented;
-the remaining authentication features are planned. The project still exposes
-only a readiness endpoint, not working authentication routes.
+These documents describe the feature scope. Local HTTPS, CORS, persistent
+identities, password verification, and explicit identity reset are implemented.
+Signup and token endpoints are still planned; the project exposes only a
+readiness endpoint, not working authentication routes.
 
 The first version simulates a focused Auth0 database-signup and password-grant
 flow for local web, iOS simulator, and Android emulator development. It is not
-a complete Auth0 replacement. Physical devices and automated simulator
-integration in CI are outside this scope; existing project quality CI remains
-in place.
+a complete Auth0 replacement. Physical devices and automated full consumer
+authentication integration are outside this scope. CI checks local container
+readiness and identity persistence/reset in both execution modes.
 
 ## Feature breakdown
 
@@ -40,6 +41,6 @@ any private repository.
 - Consumer session exchange, replay handling, and business provisioning are
   not simulator endpoints. They can be verified by a consumer without being
   implemented here.
-- Unresolved choices remain explicit in each feature. No database, reset
-  interface, hostname, or additional Auth0 feature is selected by this breakdown.
+- Resolved choices and remaining questions are recorded in each feature;
+  this breakdown does not select additional Auth0 features.
 - Local success does not verify real Auth0 tenant settings or real-provider Actions.
