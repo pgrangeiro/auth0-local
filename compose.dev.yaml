@@ -1,0 +1,6 @@
+services:
+  app:
+    build:
+      target: development
+    volumes:
+      - ./src:/app/src:ro

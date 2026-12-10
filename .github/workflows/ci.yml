@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4.2.2
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4.1.0
+      - name: Set up Node.js
+        uses: actions/setup-node@v4.4.0
+        with:
+          node-version: '26.15.0'
+          cache: pnpm
+      - name: Secret scan
+        uses: gitleaks/gitleaks-action@v2.3.9
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Check formatting
+        run: pnpm format:check
+      - name: Lint
+        run: pnpm lint
+      - name: Type-check
+        run: pnpm typecheck
+      - name: Test
+        run: pnpm test
+      - name: Build
+        run: pnpm build
+
+  compose:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        mode: [compiled, development]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4.2.2
+      - name: Start compiled service
+        if: matrix.mode == 'compiled'
+        run: docker compose -f compose.yaml up --build --detach
+      - name: Start development service
+        if: matrix.mode == 'development'
+        run: docker compose -f compose.yaml -f compose.dev.yaml up --build --detach
+      - name: Check readiness
+        run: |
+          response="$(curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 1 --max-time 2 http://127.0.0.1:3100/health)"
+          test "${response}" = '{"status":"ok"}'
+      - name: Stop services
+        if: always()
+        run: docker compose -f compose.yaml -f compose.dev.yaml down

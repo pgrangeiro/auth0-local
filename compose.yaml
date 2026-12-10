@@ -1,0 +1,9 @@
+services:
+  app:
+    build:
+      context: .
+      target: runtime
+    environment:
+      HOST: 0.0.0.0
+    ports:
+      - '127.0.0.1:3100:3000'
