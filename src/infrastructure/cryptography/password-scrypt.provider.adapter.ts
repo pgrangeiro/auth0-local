@@ -1,4 +1,4 @@
-import type { PasswordCryptographyPort } from '#domain/identity/password-cryptography.port';
+import type { PasswordCryptographyProviderPort } from '#domain/identity/password-cryptography.provider.port';
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 
 const cost = 131072;
@@ -23,7 +23,7 @@ const derive = (password: string, salt: Buffer): Promise<Buffer> =>
     );
   });
 
-class PasswordScryptAdapter implements PasswordCryptographyPort {
+class PasswordScryptProviderAdapter implements PasswordCryptographyProviderPort {
   async hashPassword(password: string): Promise<string> {
     if (!password) throw new Error('Password must not be empty');
     const salt = randomBytes(saltLength);
@@ -42,4 +42,4 @@ class PasswordScryptAdapter implements PasswordCryptographyPort {
   }
 }
 
-export { PasswordScryptAdapter, scryptHashPattern };
+export { PasswordScryptProviderAdapter, scryptHashPattern };

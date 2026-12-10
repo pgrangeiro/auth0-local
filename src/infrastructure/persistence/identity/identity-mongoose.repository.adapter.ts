@@ -2,7 +2,7 @@ import { DuplicateIdentityError } from '#domain/identity/duplicate-identity.erro
 import type { IdentityCredentials } from '#domain/identity/identity-credentials';
 import { identityKey } from '#domain/identity/identity-key';
 import type { IdentityRepositoryPort } from '#domain/identity/identity.repository.port';
-import { scryptHashPattern } from '#infrastructure/cryptography/password-scrypt.adapter';
+import { scryptHashPattern } from '#infrastructure/cryptography/password-scrypt.provider.adapter';
 import { subjectPattern } from '#infrastructure/persistence/identity/identity.model';
 import { mongo, type Model } from 'mongoose';
 

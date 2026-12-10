@@ -19,7 +19,7 @@ src/
       identity-key.ts
       duplicate-identity.error.ts
       identity.repository.port.ts
-      password-cryptography.port.ts
+      password-cryptography.provider.port.ts
       create-identity.use-case.ts
       authenticate-identity.use-case.ts
   infrastructure/
@@ -31,7 +31,7 @@ src/
       https.config.ts
       mongodb.config.ts
     cryptography/
-      password-scrypt.adapter.ts
+      password-scrypt.provider.adapter.ts
     persistence/
       database-mongoose.connection.adapter.ts
       identity/
@@ -90,7 +90,7 @@ matching key and password hash, not Mongoose documents or MongoDB identifiers.
 Never return credential state from public interfaces.
 
 `IdentityRepositoryPort` owns identity insertion, lookup, and explicit
-identity-only deletion. `PasswordCryptographyPort` owns password hashing and
+identity-only deletion. `PasswordCryptographyProviderPort` owns password hashing and
 verification contracts. Creation and authentication use cases depend on those
 ports instead of concrete adapters.
 

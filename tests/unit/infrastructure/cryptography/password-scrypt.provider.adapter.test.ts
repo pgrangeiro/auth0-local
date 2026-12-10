@@ -1,9 +1,9 @@
-import { PasswordScryptAdapter } from '#infrastructure/cryptography/password-scrypt.adapter';
+import { PasswordScryptProviderAdapter } from '#infrastructure/cryptography/password-scrypt.provider.adapter';
 import { describe, expect, it } from 'vitest';
 
-describe('scrypt password adapter', () => {
+describe('scrypt password provider adapter', () => {
   it('uses salted hashes, preserves password whitespace, and rejects unsupported hashes', async () => {
-    const passwords = new PasswordScryptAdapter();
+    const passwords = new PasswordScryptProviderAdapter();
     const password = ' synthetic-test-password ';
     const first = await passwords.hashPassword(password);
     const second = await passwords.hashPassword(password);

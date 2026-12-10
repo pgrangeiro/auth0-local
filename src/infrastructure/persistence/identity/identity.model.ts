@@ -1,5 +1,5 @@
 import type { IdentityCredentials } from '#domain/identity/identity-credentials';
-import { scryptHashPattern } from '#infrastructure/cryptography/password-scrypt.adapter';
+import { scryptHashPattern } from '#infrastructure/cryptography/password-scrypt.provider.adapter';
 import { Schema, type Connection } from 'mongoose';
 
 const subjectPattern =

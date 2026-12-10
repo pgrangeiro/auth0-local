@@ -5,7 +5,7 @@ import {
 } from '#domain/identity/identity-credentials';
 import { identityKey } from '#domain/identity/identity-key';
 import type { IdentityRepositoryPort } from '#domain/identity/identity.repository.port';
-import type { PasswordCryptographyPort } from '#domain/identity/password-cryptography.port';
+import type { PasswordCryptographyProviderPort } from '#domain/identity/password-cryptography.provider.port';
 import { randomUUID } from 'node:crypto';
 
 type CreateIdentityInput = {
@@ -16,11 +16,11 @@ type CreateIdentityInput = {
 
 class CreateIdentityUseCase {
   private readonly repository: IdentityRepositoryPort;
-  private readonly passwords: PasswordCryptographyPort;
+  private readonly passwords: PasswordCryptographyProviderPort;
 
   constructor(
     repository: IdentityRepositoryPort,
-    passwords: PasswordCryptographyPort,
+    passwords: PasswordCryptographyProviderPort,
   ) {
     this.repository = repository;
     this.passwords = passwords;

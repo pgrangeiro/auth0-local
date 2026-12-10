@@ -3,7 +3,7 @@ import { DuplicateIdentityError } from '#domain/identity/duplicate-identity.erro
 import type { CreateIdentityInput } from '#domain/identity/create-identity.use-case';
 import { initializeIdentityStore } from '#infrastructure/dependency-injection/initialize-identity-store';
 import { initializeIdentities } from '#infrastructure/dependency-injection/initialize-identities';
-import { PasswordScryptAdapter } from '#infrastructure/cryptography/password-scrypt.adapter';
+import { PasswordScryptProviderAdapter } from '#infrastructure/cryptography/password-scrypt.provider.adapter';
 import { createConnection, type Connection } from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import {
@@ -77,7 +77,7 @@ describe('MongoDB identity persistence', () => {
       connection: input.connection,
       email: input.email,
       normalizedEmail: 'local@example.test',
-      passwordHash: await new PasswordScryptAdapter().hashPassword(
+      passwordHash: await new PasswordScryptProviderAdapter().hashPassword(
         input.password,
       ),
     };
