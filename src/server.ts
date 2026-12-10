@@ -1,5 +1,6 @@
 import { buildApp } from '#infrastructure/api/app';
 import { getHttpsConfig } from '#infrastructure/config/https.config';
+import { loadEnvironment } from '#infrastructure/config/environment.config';
 import { getDatabaseUri } from '#infrastructure/config/mongodb.config';
 import { getRegistrationGateUrl } from '#infrastructure/config/registration-gate.config';
 import { getTokenConfig } from '#infrastructure/config/token.config';
@@ -14,6 +15,14 @@ import {
 } from '#infrastructure/dependency-injection/initialize-identity-store';
 
 const startServer = async (): Promise<void> => {
+  try {
+    loadEnvironment(process.env);
+  } catch {
+    console.error('Unable to load environment configuration file');
+    process.exitCode = 1;
+    return;
+  }
+
   let app: ReturnType<typeof buildApp> | undefined;
   let store: IdentityStore | undefined;
 

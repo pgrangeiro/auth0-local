@@ -36,6 +36,7 @@ src/
       routes/signup.ts
       routes/token.ts
     config/
+      environment.config.ts
       https.config.ts
       mongodb.config.ts
       registration-gate.config.ts
@@ -127,8 +128,8 @@ keep natural names rather than artificial role suffixes.
   health routes, Zod request schemas, and HTTP error mapping. Keep app
   construction separate from socket binding so integration tests can use
   `app.inject()`.
-- **Configuration:** typed, startup-owned environment validation. Domain and
-  route code must not read `process.env`.
+- **Configuration:** startup-owned dotenv loading and typed environment
+  validation. Domain and route code must not read `process.env`.
 - **Cryptography:** the scrypt adapter owns its existing cost parameters,
   versioned salt/hash format, and timing-safe verification. Share format
   validation where required rather than duplicating it. The JOSE adapter signs

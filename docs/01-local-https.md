@@ -81,8 +81,12 @@ The ignored `.certs` directory is excluded from the Docker build context.
 Never commit keys, mount the mkcert CA private key, or distribute
 `rootCA-key.pem`. Only `rootCA.pem`, from `mkcert -CAROOT`, is needed for trust.
 
-Use the [README run commands](../README.md) for both Compose modes. For source
-execution outside Docker, explicitly supply paths:
+Use the [README run commands](../README.md) for compiled Compose execution
+and [contributor instructions](../CONTRIBUTING.md) for source-watching
+execution. The example configuration's TLS paths work on the host as well as
+for Compose mounts. For source execution outside Docker, use a reachable host
+MongoDB and registration gate; shell values override the optional configuration
+file:
 
 ```sh
 TLS_CERT_PATH="$PWD/.certs/cert.pem" TLS_KEY_PATH="$PWD/.certs/key.pem" \
