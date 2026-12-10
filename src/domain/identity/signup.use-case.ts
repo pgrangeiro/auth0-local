@@ -47,8 +47,6 @@ class SignupUseCase {
     const outcome = await this.gate.check({
       signupEmail: input.email,
       user_metadata: input.userMetadata,
-      password: input.password,
-      client_id: input.clientId,
     });
     if (outcome !== 'confirmed') throw new RegistrationGateError(outcome);
     return this.createIdentity.execute({

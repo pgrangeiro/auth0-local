@@ -34,18 +34,16 @@ simulator process. The gate receives exactly:
 ```json
 {
   "signupEmail": "user@example.test",
-  "user_metadata": {},
-  "password": "synthetic-password",
-  "client_id": "synthetic-client"
+  "user_metadata": {}
 }
 ```
 
 Only HTTP 204 confirms signup. A gate expecting a different request schema
 needs a separate consumer-owned adapter. Do not configure a real Auth0 endpoint.
 URLs may use HTTP or HTTPS; only use trusted local gates and synthetic data.
-HTTP sends the password and metadata in plaintext to network peers; prefer
-HTTPS with a trusted certificate. TLS certificate and hostname verification are
-never disabled.
+The signup password and client ID are not forwarded to the gate. Metadata can
+contain sensitive data and HTTP exposes it to network peers; prefer HTTPS with a
+trusted certificate. TLS certificate and hostname verification are never disabled.
 
 The gate is contacted once with a five-second timeout; redirects and retries
 are disabled. A timeout or connection failure can leave the gate's outcome

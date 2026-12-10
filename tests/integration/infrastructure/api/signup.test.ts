@@ -141,9 +141,7 @@ describe('signup HTTP contract', () => {
         'http://localhost:8081',
       );
       expect(check).toHaveBeenCalledWith({
-        client_id: payload.client_id,
         signupEmail: payload.email,
-        password: payload.password,
         user_metadata: payload.user_metadata,
       });
       const withoutMetadata = {
@@ -167,11 +165,12 @@ describe('signup HTTP contract', () => {
         payload: { ...payload, client_id: ' synthetic-client ', password: ' ' },
       });
       expect(whitespace.statusCode).toBe(200);
-      expect(check).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-          client_id: ' synthetic-client ',
-          password: ' ',
-        }),
+      expect(check).toHaveBeenLastCalledWith({
+        signupEmail: payload.email,
+        user_metadata: payload.user_metadata,
+      });
+      expect(execute).toHaveBeenLastCalledWith(
+        expect.objectContaining({ password: ' ' }),
       );
     } finally {
       await app.close();

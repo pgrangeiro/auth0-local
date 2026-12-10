@@ -31,9 +31,7 @@ describe('signup orchestration', () => {
       email: input.email,
     });
     expect(check).toHaveBeenCalledWith({
-      client_id: input.clientId,
       signupEmail: input.email,
-      password: input.password,
       user_metadata: input.userMetadata,
     });
     expect(execute).toHaveBeenCalledWith({

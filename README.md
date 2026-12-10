@@ -49,8 +49,7 @@ own development machine. See [HTTPS setup](docs/01-local-https.md) for trust,
 configuration, and emulator instructions.
 The registration gate must be a trusted local service implementing the
 [gate contract](docs/03-database-signup.md); this example does not start one.
-It receives synthetic signup passwords. HTTP exposes them to network peers;
-prefer verified HTTPS.
+HTTP exposes signup metadata to network peers; prefer verified HTTPS.
 
 Run the compiled local service:
 

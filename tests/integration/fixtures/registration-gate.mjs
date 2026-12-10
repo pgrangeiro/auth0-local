@@ -21,8 +21,8 @@ createServer((request, response) => {
     if (
       request.method !== 'POST' ||
       request.url !== '/check' ||
-      data.password !== 'synthetic-signup-password' ||
-      data.client_id !== 'synthetic-client' ||
+      Object.keys(data).length !== 2 ||
+      typeof data.signupEmail !== 'string' ||
       data.user_metadata?.nested?.value !== 'synthetic'
     ) {
       response.writeHead(400).end();

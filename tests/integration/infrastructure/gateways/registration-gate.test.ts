@@ -12,8 +12,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const input = {
   signupEmail: 'synthetic@example.test',
-  password: 'synthetic-password',
-  client_id: 'synthetic-client',
   user_metadata: { nested: true },
 };
 
