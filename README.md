@@ -16,6 +16,7 @@ emulator development. It is not a complete Auth0 replacement and does not
 verify real Auth0 tenant configuration.
 
 Planned capabilities are described in the [feature documentation](docs/README.md).
+See [Architecture](docs/architecture.md) for organization and dependency boundaries.
 
 ## Requirements
 

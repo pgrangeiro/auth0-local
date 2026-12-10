@@ -1,4 +1,4 @@
-import { getHttpsConfig } from '#src/config';
+import { getHttpsConfig } from '#infrastructure/config/https.config';
 import { describe, expect, it } from 'vitest';
 
 const environment = {

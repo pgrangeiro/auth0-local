@@ -16,6 +16,10 @@ local operation to remove them.
 
 ## Storage and matching
 
+Domain ports, use cases, persistence adapters, and composition
+responsibilities are described in [Architecture](architecture.md). That
+organization does not change the storage and reset contracts below.
+
 - Mongoose manages an explicit identity schema and isolated connections to
   MongoDB 8.0.38. Identities remain in `auth0_local.identities`, persisted through
   a Compose named volume. The database has no published host port, but Docker

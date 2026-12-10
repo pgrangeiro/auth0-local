@@ -1,5 +1,6 @@
-import { authenticateIdentity, createIdentity } from '#src/identities/identity';
-import { connectIdentityStore, getDatabaseUri } from '#src/persistence/mongodb';
+import { getDatabaseUri } from '#infrastructure/config/mongodb.config';
+import { initializeIdentityStore } from '#infrastructure/dependency-injection/initialize-identity-store';
+import { initializeIdentities } from '#infrastructure/dependency-injection/initialize-identities';
 import { createConnection } from 'mongoose';
 import assert from 'node:assert/strict';
 
@@ -9,7 +10,10 @@ assert(
   'Invalid fixture mode',
 );
 const uri = getDatabaseUri(process.env);
-const store = await connectIdentityStore(uri);
+const store = await initializeIdentityStore(uri);
+const { createIdentity, authenticateIdentity } = initializeIdentities(
+  store.repository,
+);
 const observer = createConnection(uri, { dbName: 'auth0_local' });
 try {
   await observer.asPromise();
@@ -20,7 +24,7 @@ try {
     password: 'synthetic-test-password',
   };
   if (mode === 'create') {
-    const identity = await createIdentity(store.repository, input);
+    const identity = await createIdentity.execute(input);
     await consumer.insertOne({
       marker: 'preserved',
       subject: identity.subject,
@@ -28,7 +32,7 @@ try {
   } else {
     const sentinel = await consumer.findOne({ marker: 'preserved' });
     assert(sentinel);
-    const identity = await authenticateIdentity(store.repository, input);
+    const identity = await authenticateIdentity.execute(input);
     if (mode === 'verify-reset') assert.equal(identity, null);
     else {
       assert(identity);

@@ -1,5 +1,5 @@
-import { buildApp } from '#src/app';
-import { getHttpsConfig } from '#src/config';
+import { buildApp } from '#infrastructure/api/app';
+import { getHttpsConfig } from '#infrastructure/config/https.config';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { request } from 'node:https';

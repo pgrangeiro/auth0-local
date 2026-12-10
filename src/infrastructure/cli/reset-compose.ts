@@ -20,8 +20,12 @@ const resetComposeIdentities = (
     ? ['-f', 'compose.yaml', '-f', 'compose.dev.yaml']
     : ['-f', 'compose.yaml'];
   const entry = development
-    ? ['node', '--conditions=development', 'src/cli/reset-identities.ts']
-    : ['node', 'dist/cli/reset-identities.js'];
+    ? [
+        'node',
+        '--conditions=development',
+        'src/infrastructure/cli/reset-identities.ts',
+      ]
+    : ['node', 'dist/infrastructure/cli/reset-identities.js'];
   run([...files, 'stop', 'app']);
   run([...files, 'run', '--rm', '--no-deps', 'app', ...entry, '--confirm']);
 };

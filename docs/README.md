@@ -3,6 +3,9 @@
 This simulator is for local development only, not a deployable identity provider.
 Use synthetic accounts; do not expose it to real users.
 
+See [Architecture](architecture.md) for code organization, dependency boundaries,
+composition, and testing guidance. Feature contracts are described below.
+
 These documents describe the feature scope. Local HTTPS, CORS, persistent
 identities, password verification, and explicit identity reset are implemented.
 Signup and token endpoints are still planned; the project exposes only a

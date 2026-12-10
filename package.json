@@ -4,9 +4,17 @@
   "private": true,
   "type": "module",
   "imports": {
-    "#src/*": {
-      "development": "./src/*.ts",
-      "default": "./dist/*.js"
+    "#domain/*": {
+      "development": "./src/domain/*.ts",
+      "default": "./dist/domain/*.js"
+    },
+    "#infrastructure/*": {
+      "development": "./src/infrastructure/*.ts",
+      "default": "./dist/infrastructure/*.js"
+    },
+    "#server": {
+      "development": "./src/server.ts",
+      "default": "./dist/server.js"
     }
   },
   "packageManager": "pnpm@12.23.0",
@@ -17,7 +25,7 @@
     "dev": "nodemon --legacy-watch --watch src --ext ts --exec \"node --conditions=development\" src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
-    "identities:reset": "node --conditions=development src/cli/reset-compose.ts",
+    "identities:reset": "node --conditions=development src/infrastructure/cli/reset-compose.ts",
     "typecheck": "tsc --noEmit && tsc --project tsconfig.test.json",
     "lint": "eslint .",
     "format": "prettier --write .",

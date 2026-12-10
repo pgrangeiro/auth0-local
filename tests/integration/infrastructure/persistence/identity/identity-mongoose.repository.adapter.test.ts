@@ -1,11 +1,9 @@
-import { resetIdentities } from '#src/cli/reset-identities';
-import {
-  authenticateIdentity,
-  createIdentity,
-  DuplicateIdentityError,
-} from '#src/identities/identity';
-import { connectIdentityStore } from '#src/persistence/mongodb';
-import { hashPassword } from '#src/identities/password';
+import { resetIdentities } from '#infrastructure/cli/reset-identities';
+import { DuplicateIdentityError } from '#domain/identity/duplicate-identity.error';
+import type { CreateIdentityInput } from '#domain/identity/create-identity.use-case';
+import { initializeIdentityStore } from '#infrastructure/dependency-injection/initialize-identity-store';
+import { initializeIdentities } from '#infrastructure/dependency-injection/initialize-identities';
+import { PasswordScryptAdapter } from '#infrastructure/cryptography/password-scrypt.adapter';
 import { createConnection, type Connection } from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import {
@@ -20,13 +18,17 @@ import {
 
 describe('MongoDB identity persistence', () => {
   let database: MongoMemoryServer;
-  let store: Awaited<ReturnType<typeof connectIdentityStore>>;
+  let store: Awaited<ReturnType<typeof initializeIdentityStore>>;
   let observer: Connection;
   const input = {
     connection: 'Database',
     email: ' Local@Example.test ',
     password: 'synthetic-test-password',
   };
+  const createIdentity = (input: CreateIdentityInput) =>
+    initializeIdentities(store.repository).createIdentity.execute(input);
+  const authenticateIdentity = (input: CreateIdentityInput) =>
+    initializeIdentities(store.repository).authenticateIdentity.execute(input);
 
   beforeAll(async () => {
     database = await MongoMemoryServer.create({
@@ -37,7 +39,7 @@ describe('MongoDB identity persistence', () => {
     }).asPromise();
   }, 180000);
   beforeEach(async () => {
-    store = await connectIdentityStore(database.getUri());
+    store = await initializeIdentityStore(database.getUri());
     await store.repository.reset();
   });
   afterEach(async () => {
@@ -49,22 +51,20 @@ describe('MongoDB identity persistence', () => {
   });
 
   it('preserves credentials and subject across client reconnection', async () => {
-    const created = await createIdentity(store.repository, input);
-    const stored = await observer
-      .collection('identities')
-      .findOne({});
+    const created = await createIdentity(input);
+    const stored = await observer.collection('identities').findOne({});
     expect(stored).not.toHaveProperty('password');
     expect(stored?.passwordHash).not.toContain(input.password);
     await store.close();
-    store = await connectIdentityStore(database.getUri());
+    store = await initializeIdentityStore(database.getUri());
     expect(
-      await authenticateIdentity(store.repository, {
+      await authenticateIdentity({
         ...input,
         email: 'local@example.test',
       }),
     ).toEqual(created);
     expect(
-      await authenticateIdentity(store.repository, {
+      await authenticateIdentity({
         ...input,
         password: 'wrong',
       }),
@@ -77,11 +77,13 @@ describe('MongoDB identity persistence', () => {
       connection: input.connection,
       email: input.email,
       normalizedEmail: 'local@example.test',
-      passwordHash: await hashPassword(input.password),
+      passwordHash: await new PasswordScryptAdapter().hashPassword(
+        input.password,
+      ),
     };
     const collection = observer.collection('identities');
     const { insertedId } = await collection.insertOne(legacy);
-    expect(await authenticateIdentity(store.repository, input)).toEqual({
+    expect(await authenticateIdentity(input)).toEqual({
       subject: legacy.subject,
       connection: legacy.connection,
       email: legacy.email,
@@ -91,11 +93,15 @@ describe('MongoDB identity persistence', () => {
   });
 
   it('keeps store connections independent when one is closed', async () => {
-    const other = await connectIdentityStore(database.getUri());
+    const other = await initializeIdentityStore(database.getUri());
     try {
-      const created = await createIdentity(store.repository, input);
+      const created = await createIdentity(input);
       await store.close();
-      expect(await authenticateIdentity(other.repository, input)).toEqual(created);
+      expect(
+        await initializeIdentities(
+          other.repository,
+        ).authenticateIdentity.execute(input),
+      ).toEqual(created);
     } finally {
       await other.close();
     }
@@ -103,8 +109,8 @@ describe('MongoDB identity persistence', () => {
 
   it('atomically rejects normalized duplicates but allows another connection', async () => {
     const results = await Promise.allSettled([
-      createIdentity(store.repository, input),
-      createIdentity(store.repository, {
+      createIdentity(input),
+      createIdentity({
         ...input,
         email: 'local@example.test',
       }),
@@ -116,33 +122,29 @@ describe('MongoDB identity persistence', () => {
     expect(failure?.status === 'rejected' && failure.reason).toBeInstanceOf(
       DuplicateIdentityError,
     );
-    const other = await createIdentity(store.repository, {
+    const other = await createIdentity({
       ...input,
       connection: 'Other',
     });
     expect(
-      await authenticateIdentity(store.repository, {
+      await authenticateIdentity({
         ...input,
         connection: 'Other',
       }),
     ).toEqual(other);
-    expect(
-      await observer
-        .collection('identities')
-        .countDocuments(),
-    ).toBe(2);
+    expect(await observer.collection('identities').countDocuments()).toBe(2);
   });
 
   it('resets only identities and persists the deletion after reconnecting', async () => {
-    await createIdentity(store.repository, input);
+    await createIdentity(input);
     const consumer = observer.collection('consumer_data');
     await consumer.insertOne({ marker: 'synthetic-consumer-state' });
     await store.close();
     expect(
       await resetIdentities(['--confirm'], { MONGODB_URI: database.getUri() }),
     ).toBe(1);
-    store = await connectIdentityStore(database.getUri());
-    expect(await authenticateIdentity(store.repository, input)).toBeNull();
+    store = await initializeIdentityStore(database.getUri());
+    expect(await authenticateIdentity(input)).toBeNull();
     expect(
       await consumer.findOne({ marker: 'synthetic-consumer-state' }),
     ).not.toBeNull();
@@ -157,12 +159,10 @@ describe('MongoDB identity persistence', () => {
       subject: 'invalid',
       passwordHash: 'plaintext',
     });
-    await expect(authenticateIdentity(store.repository, input)).rejects.toThrow(
+    await expect(authenticateIdentity(input)).rejects.toThrow(
       'Invalid stored identity',
     );
     await store.close();
-    await expect(
-      authenticateIdentity(store.repository, input),
-    ).rejects.toThrow();
+    await expect(authenticateIdentity(input)).rejects.toThrow();
   });
 });

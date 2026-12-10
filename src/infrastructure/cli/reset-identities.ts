@@ -1,4 +1,5 @@
-import { connectIdentityStore, getDatabaseUri } from '#src/persistence/mongodb';
+import { getDatabaseUri } from '#infrastructure/config/mongodb.config';
+import { initializeIdentityStore } from '#infrastructure/dependency-injection/initialize-identity-store';
 
 const resetIdentities = async (
   args: readonly string[],
@@ -7,7 +8,7 @@ const resetIdentities = async (
   if (args.length !== 1 || args[0] !== '--confirm') {
     throw new Error('Identity reset requires --confirm');
   }
-  const store = await connectIdentityStore(getDatabaseUri(environment));
+  const store = await initializeIdentityStore(getDatabaseUri(environment));
   try {
     return await store.repository.reset();
   } finally {

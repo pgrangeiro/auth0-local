@@ -7,4 +7,31 @@ export default tseslint.config(
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
   { languageOptions: { globals: globals.node } },
+  {
+    files: ['src/**/*.ts', 'tests/**/*.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: ['./*', '../*'] }],
+    },
+  },
+  {
+    files: ['src/domain/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: ['fastify', 'mongoose', 'mongodb'],
+          patterns: [
+            './*',
+            '../*',
+            '#infrastructure/*',
+            '#src/*',
+            '#server',
+            'fastify/*',
+            'mongoose/*',
+            'mongodb/*',
+          ],
+        },
+      ],
+    },
+  },
 );

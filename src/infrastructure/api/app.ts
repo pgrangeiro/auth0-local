@@ -1,6 +1,6 @@
-import type { HttpsConfig } from '#src/config';
-import { registerCors } from '#src/cors';
-import { registerHealthRoute } from '#src/routes/health';
+import type { HttpsConfig } from '#infrastructure/config/https.config';
+import { registerCors } from '#infrastructure/api/plugins/cors';
+import { registerHealthRoute } from '#infrastructure/api/routes/health';
 import Fastify from 'fastify';
 import { readFileSync } from 'node:fs';
 

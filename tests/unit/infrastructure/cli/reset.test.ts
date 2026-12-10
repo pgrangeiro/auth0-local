@@ -1,6 +1,6 @@
-import { resetComposeIdentities } from '#src/cli/reset-compose';
-import { resetIdentities } from '#src/cli/reset-identities';
-import { getDatabaseUri } from '#src/persistence/mongodb';
+import { resetComposeIdentities } from '#infrastructure/cli/reset-compose';
+import { resetIdentities } from '#infrastructure/cli/reset-identities';
+import { getDatabaseUri } from '#infrastructure/config/mongodb.config';
 import { describe, expect, it, vi } from 'vitest';
 
 describe('confirmed identity reset', () => {
@@ -37,8 +37,11 @@ describe('confirmed identity reset', () => {
             'app',
             'node',
             ...(development
-              ? ['--conditions=development', 'src/cli/reset-identities.ts']
-              : ['dist/cli/reset-identities.js']),
+              ? [
+                  '--conditions=development',
+                  'src/infrastructure/cli/reset-identities.ts',
+                ]
+              : ['dist/infrastructure/cli/reset-identities.js']),
             '--confirm',
           ],
         ],

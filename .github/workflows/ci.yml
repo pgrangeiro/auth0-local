@@ -76,11 +76,11 @@ jobs:
         run: |
           compose=(docker compose -f compose.yaml)
           node=(node)
-          reset=(node dist/cli/reset-identities.js)
+          reset=(node dist/infrastructure/cli/reset-identities.js)
           if [ "${MODE}" = development ]; then
             compose+=(-f compose.dev.yaml)
             node+=(--conditions=development)
-            reset=(node --conditions=development src/cli/reset-identities.ts)
+            reset=(node --conditions=development src/infrastructure/cli/reset-identities.ts)
           fi
           fixture=(-v "${PWD}/tests/integration/fixtures/identity-lifecycle.ts:/app/identity-lifecycle.ts:ro")
           "${compose[@]}" run --rm --no-deps "${fixture[@]}" app "${node[@]}" /app/identity-lifecycle.ts create
