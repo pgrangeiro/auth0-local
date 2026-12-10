@@ -1,47 +1,77 @@
 # Password grant and JWT verification
 
-## Outcome
+The local simulator authenticates synthetic identities and issues RS256 access
+tokens. It is not a deployable identity provider. Auth0 describes the password
+grant as a flow for highly trusted applications unable to use redirects; this
+local simulation is not a recommendation to deploy that flow.
 
-Authenticate stored test identities and issue access tokens that a consumer API
-can verify using ordinary JWT validation.
+## Configuration
 
-## Contracts
+| Variable                   | Meaning                                                              |
+| -------------------------- | -------------------------------------------------------------------- |
+| `API_AUDIENCE`             | Required nonblank audience; requests must match it exactly           |
+| `PASSWORD_CONNECTION`      | Required nonblank, case-sensitive connection used for password login |
+| `ACCESS_TOKEN_TTL_SECONDS` | Token lifetime, an integer from 1 to 86,400; defaults to 3,600       |
+| `ISSUER`                   | The existing `https://localhost:8443/` issuer                        |
 
-- `POST /oauth/token` accepts JSON fields `grant_type`, `client_id`, `audience`,
-  `username`, and `password` for the password grant.
-- Success returns HTTP `200` with a nonempty `access_token`, `token_type` equal
-  to `Bearer`, and a positive integer `expires_in`.
-- Incorrect credentials return a 4xx JSON response containing
-  `error: "invalid_grant"` and no access token.
-- `GET /.well-known/jwks.json` publishes the public verification keys.
-- Sign access tokens with RS256. Include a nonempty `sub`, expiry, the exact
-  configured issuer including port and trailing slash, and the configured API
-  audience.
-- Every successful authentication issues a distinct token, even for the same
-  identity, so consumers with single-use token exchange can distinguish logins.
+Invalid configuration fails startup. Signup may create identities in other
+connections, but password login uses only `PASSWORD_CONNECTION`.
 
-## Boundaries and failures
+## Token contract
 
-Consumer APIs remain responsible for validating signature, issuer, audience,
-subject, and expiry. The simulator must not require a validation bypass.
-Unavailable JWKS or invalid tokens must not produce successful authentication.
-Consumer-issued sessions and token-exchange replay handling are outside the
-simulator.
+`POST /oauth/token` accepts JSON or `application/x-www-form-urlencoded` with
+nonempty string `grant_type`, `client_id`, `audience`, `username`, and
+`password`. The supported grant type is `password`. The client ID is required
+but is not validated against a registry or authenticated with a secret.
+Usernames use the existing normalized-email matching rules; passwords are not
+trimmed or normalized. Duplicate JSON keys and repeated form parameters used
+for these fields are rejected.
+
+HTTP 200 returns JSON containing a nonempty `access_token`, `token_type` of
+`Bearer`, and integer `expires_in`. Token responses use `Cache-Control:
+no-store` and `Pragma: no-cache`. Each token has `iss`, `aud`, `sub`, `iat`,
+`exp`, and a fresh random `jti`; repeated logins produce distinct tokens.
+Passwords, signup metadata, and user profile details are not included.
+
+Failures return no token:
+
+| Status | `error`                  | Meaning                                                                          |
+| ------ | ------------------------ | -------------------------------------------------------------------------------- |
+| 400    | `invalid_request`        | Missing, malformed, repeated, or invalid fields, including a mismatched audience |
+| 400    | `unsupported_grant_type` | Unsupported grant type                                                           |
+| 400    | `invalid_scope`          | Nonempty scope; scope authorization is not implemented                           |
+| 400    | `invalid_grant`          | Unknown identity or incorrect password                                           |
+| 500    | `server_error`           | Operational or signing failure                                                   |
+
+Oversized requests and unsupported content types can receive 413 and 415.
+Refresh tokens, ID tokens, realm grants, discovery, MFA, client-secret
+authentication, scope authorization, and token revocation are not implemented.
+
+## JWKS and signing keys
+
+`GET /.well-known/jwks.json` publishes a `keys` array with the public RSA
+verification key, `kid`, `alg: RS256`, and `use: sig`. Consumers must validate
+signature, issuer, audience, subject, and expiry; never disable JWT or TLS
+verification.
+
+The simulator generates an RSA key on first startup and stores the private key
+in `auth0_local.signing_keys` on the existing MongoDB volume. It is not
+encrypted by this simulator. MongoDB has no published host port, but peers on
+the Docker network can reach it without authentication. Keep the network and
+volume trusted, use synthetic accounts only, and never commit or log keys.
+
+Ordinary restarts preserve the key and `kid`. A corrupt stored key fails
+startup; it is not automatically replaced. Identity reset does not delete the
+key or revoke existing tokens. Deleting the volume deletes the key; a later
+startup creates a new key. Consumers may cache an older JWKS, so deleting the
+volume does not guarantee immediate revocation. Key rotation and revocation are
+not implemented.
 
 ## Verification
 
-- Stored credentials authenticate; incorrect credentials return the documented
-  failure (FR-4; AC-6).
-- A consumer validates an issued token against JWKS and rejects wrong issuer,
-  audience, signature, and expiry (FR-5; AC-7).
-- Two authentications yield distinct tokens. A consumer implementing single-use
-  exchange can exchange each once (FR-5; AC-7).
-
-## Open decisions
-
-- Token lifetime and token uniqueness mechanism. Identity subjects use the
-  stable `auth0|<UUID>` format from [test identities](02-test-identities.md).
-- Signing-key generation, storage, rotation, and restart behavior.
-- Exact validation of client ID, audience, unsupported grant types, and
-  malformed requests.
-- Refresh tokens, ID tokens, and discovery are not specified by this feature.
+The automated tests verify JSON and form login, wrong credentials and invalid
+requests, unique tokens, ordinary JWT verification and rejection cases, public
+JWKS contents, signing-key persistence, and identity-reset isolation. Both
+Compose modes exercise signup, login, JWKS verification, container recreation,
+and reset. These checks do not verify a real Auth0 tenant or a consumer's
+session exchange and replay behavior.

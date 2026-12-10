@@ -4,6 +4,7 @@ import { chmod, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { get, request } from 'node:https';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
+import { createLocalJWKSet, jwtVerify, type JSONWebKeySet } from 'jose';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 const execute = promisify(execFile);
@@ -87,7 +88,7 @@ describe('Compose identity lifecycle', () => {
       },
     );
 
-  const signup = (email: string) =>
+  const send = (path: string, payload?: object) =>
     new Promise<{ status: number | undefined; body: string }>(
       (resolve, reject) => {
         const req = request(
@@ -95,10 +96,12 @@ describe('Compose identity lifecycle', () => {
             hostname: '127.0.0.1',
             servername: 'localhost',
             port: 8443,
-            path: '/dbconnections/signup',
-            method: 'POST',
+            path,
+            method: payload ? 'POST' : 'GET',
             ca: certificate,
-            headers: { 'content-type': 'application/json' },
+            ...(payload
+              ? { headers: { 'content-type': 'application/json' } }
+              : {}),
             timeout: 5000,
           },
           (response) => {
@@ -117,17 +120,40 @@ describe('Compose identity lifecycle', () => {
           req.destroy(new Error('Signup request timed out')),
         );
         req.on('error', reject);
-        req.end(
-          JSON.stringify({
-            client_id: 'synthetic-client',
-            connection: 'fixture',
-            email,
-            password: 'synthetic-signup-password',
-            user_metadata: { nested: { value: 'synthetic' } },
-          }),
-        );
+        req.end(payload ? JSON.stringify(payload) : undefined);
       },
     );
+
+  const signup = (email: string) =>
+    send('/dbconnections/signup', {
+      client_id: 'synthetic-client',
+      connection: 'fixture',
+      email,
+      password: 'synthetic-signup-password',
+      user_metadata: { nested: { value: 'synthetic' } },
+    });
+
+  const signIn = () =>
+    send('/oauth/token', {
+      grant_type: 'password',
+      client_id: 'synthetic-client',
+      audience: 'https://api.example.test',
+      username: 'signup@example.test',
+      password: 'synthetic-signup-password',
+    });
+
+  const jwks = async (): Promise<JSONWebKeySet> => {
+    const response = await send('/.well-known/jwks.json');
+    expect(response.status).toBe(200);
+    return JSON.parse(response.body) as JSONWebKeySet;
+  };
+
+  const verifyToken = (token: string, keys: JSONWebKeySet) =>
+    jwtVerify(token, createLocalJWKSet(keys), {
+      issuer: 'https://localhost:8443/',
+      audience: 'https://api.example.test',
+      algorithms: ['RS256'],
+    });
 
   const expectReady = () =>
     vi.waitFor(
@@ -181,6 +207,9 @@ describe('Compose identity lifecycle', () => {
       TLS_GID: String(process.getgid()),
       ALLOWED_ORIGINS: '',
       REGISTRATION_GATE_URL: 'http://gate:3000/check',
+      API_AUDIENCE: 'https://api.example.test',
+      PASSWORD_CONNECTION: 'fixture',
+      ACCESS_TOKEN_TTL_SECONDS: '3600',
     };
     await compose(['up', '--build', '--detach']);
     await expectReady();
@@ -201,12 +230,36 @@ describe('Compose identity lifecycle', () => {
       _id: expect.stringMatching(/^auth0\|/),
       email: 'signup@example.test',
     });
+    const login = await signIn();
+    const anotherLogin = await signIn();
+    expect(login.status).toBe(200);
+    expect(anotherLogin.status).toBe(200);
+    const token = (JSON.parse(login.body) as { access_token: string })
+      .access_token;
+    const anotherToken = (
+      JSON.parse(anotherLogin.body) as { access_token: string }
+    ).access_token;
+    expect(typeof token).toBe('string');
+    expect(token === anotherToken).toBe(false);
+    const initialKeys = await jwks();
+    const verified = await verifyToken(token, initialKeys);
+    expect(verified.payload.sub).toBe(
+      (JSON.parse(created.body) as { _id: string })._id,
+    );
+    expect(verified.payload.jti).not.toBe(
+      (await verifyToken(anotherToken, initialKeys)).payload.jti,
+    );
     expect((await signup('denied@example.test')).status).toBe(403);
     await fixture('create');
     await compose(['stop', 'app', 'mongodb']);
     await compose(['rm', '--force', 'app', 'mongodb']);
     await compose(['up', '--detach']);
     await expectReady();
+    const restartedKeys = await jwks();
+    expect(restartedKeys).toEqual(initialKeys);
+    expect((await verifyToken(token, restartedKeys)).payload.sub).toBe(
+      verified.payload.sub,
+    );
     await fixture('verify');
     await fixture('verify-signup');
 
@@ -245,5 +298,15 @@ describe('Compose identity lifecycle', () => {
     await compose(['up', '--detach']);
     await expectReady();
     await fixture('verify-reset');
+    const afterReset = await signIn();
+    expect(afterReset.status).toBe(400);
+    expect(JSON.parse(afterReset.body)).toMatchObject({
+      error: 'invalid_grant',
+    });
+    const resetKeys = await jwks();
+    expect(resetKeys).toEqual(initialKeys);
+    expect((await verifyToken(token, resetKeys)).payload.sub).toBe(
+      verified.payload.sub,
+    );
   });
 });

@@ -35,9 +35,8 @@ organization does not change the storage and reset contracts below.
 - Passwords use asynchronous scrypt with a random 16-byte salt, a 64-byte key,
   N=131072, r=8 and p=1. Stored hashes use the `scrypt-v1` format and verification
   uses timing-safe comparison. Empty passwords cannot be created.
-- Registration-gated signup is exposed over HTTP. Internal verification is
-  available for the future token feature; token and administrative HTTP
-  endpoints are not implemented.
+- Registration-gated signup and password-grant token issuance are exposed over
+  HTTP; administrative HTTP endpoints are not implemented.
 - Signup metadata is stored as JSON with the identity, including any grants;
   legacy records without metadata are read as an empty object. Use synthetic
   data only. See [database signup](03-database-signup.md).
@@ -71,8 +70,8 @@ start the app concurrently with reset.
 - Both Compose modes recreate the app and database while retaining the volume,
   verify the original credentials/subject, reset, restart, and confirm the
   identity is absent while sentinel consumer data remains.
-- End-to-end sign-in criteria below remain dependent on the signup and password
-  grant features; module-level verification does not establish HTTP sign-in.
+- Compose tests verify HTTP sign-in and token verification in both modes;
+  consumer session integration remains a separate verification.
 - An identity created before restart signs in afterward with the same subject
   and credentials (FR-3; AC-5).
 - After reset, the removed identity cannot sign in; consumer-owned data is
@@ -82,5 +81,5 @@ start the app concurrently with reset.
 
 - Signup does not enforce a password-strength policy; HTTP validation and error
   mapping are described in [database signup](03-database-signup.md).
-- Signing-key persistence is a separate lifecycle decision; persistent
-  identities alone do not guarantee continued validity of older tokens.
+- Signing-key persistence and reset limitations are described in
+  [password grant](04-password-grant.md).

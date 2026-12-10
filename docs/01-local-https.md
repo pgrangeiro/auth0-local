@@ -27,9 +27,9 @@ API process, local web client, iOS simulator, and Android emulator.
 ## Implemented transport
 
 Fastify terminates HTTPS directly through Node at `https://localhost:8443/`. There is no HTTP
-listener or redirect. `GET /health` returns `200 {"status":"ok"}`; token POST
-requests still return `404`. Signup requires a configured registration gate.
-TLS and CORS support alone do not establish a successful authentication flow.
+listener or redirect. `GET /health` returns `200 {"status":"ok"}`. Signup
+requires a configured registration gate; password grant and JWKS are available.
+TLS and CORS support alone do not establish a successful consumer flow.
 
 The app factory is separate from the process entry point. Fastify registers
 the health and OPTIONS routes and applies the origin policy before parsing
@@ -60,7 +60,7 @@ Allowed responses include the exact `Access-Control-Allow-Origin` and
 Allowed-origin OPTIONS requests to `/dbconnections/signup` and `/oauth/token`
 return `204` only for requested method POST and no requested headers other than
 Content-Type. Header names are matched case-insensitively. Other preflights
-receive `403`. The signup route is implemented; the token route remains unimplemented.
+receive `403`. Signup and token routes are implemented.
 
 ## Certificate setup
 
@@ -87,7 +87,9 @@ execution outside Docker, explicitly supply paths:
 ```sh
 TLS_CERT_PATH="$PWD/.certs/cert.pem" TLS_KEY_PATH="$PWD/.certs/key.pem" \
   ALLOWED_ORIGINS="http://localhost:8081" \
-  REGISTRATION_GATE_URL="http://localhost:3000/registration/check" pnpm dev
+  REGISTRATION_GATE_URL="http://localhost:3000/registration/check" \
+  MONGODB_URI="mongodb://127.0.0.1:27017" \
+  API_AUDIENCE="https://api.example.test" PASSWORD_CONNECTION="Database" pnpm dev
 ```
 
 A Node consumer process can explicitly trust the development CA at startup:
@@ -97,7 +99,8 @@ NODE_EXTRA_CA_CERTS="$(mkcert -CAROOT)/rootCA.pem" node your-consumer.js
 ```
 
 The registration gate in this example must already implement the
-[gate contract](03-database-signup.md). This is a development-only trust
+[gate contract](03-database-signup.md), and MongoDB must be reachable at the
+specified URI. This is a development-only trust
 addition, not permission to disable TLS or
 JWT validation. Apply it only to local consumer processes.
 
@@ -151,5 +154,5 @@ their success. No private consumer repositories need to be referenced here.
 - CORS failure: match the exact origin, including scheme and port; no wildcard
   or cookie support is provided.
 
-Full credential-bearing browser flows (AC-8) remain pending the signup and token
-features. iOS/Android trust and connectivity require the manual checks above.
+Full credential-bearing browser flows (AC-8), and iOS/Android trust and
+connectivity, require the manual checks above.

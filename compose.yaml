@@ -11,6 +11,9 @@ services:
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
       MONGODB_URI: mongodb://mongodb:27017
       REGISTRATION_GATE_URL: ${REGISTRATION_GATE_URL:-}
+      API_AUDIENCE: ${API_AUDIENCE:-}
+      PASSWORD_CONNECTION: ${PASSWORD_CONNECTION:-}
+      ACCESS_TOKEN_TTL_SECONDS: ${ACCESS_TOKEN_TTL_SECONDS-3600}
     depends_on:
       mongodb:
         condition: service_healthy

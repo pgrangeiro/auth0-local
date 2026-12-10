@@ -232,6 +232,15 @@ describe('MongoDB identity persistence', () => {
     const app = buildApp(
       getHttpsConfig({ TLS_CERT_PATH: cert, TLS_KEY_PATH: key }),
       signup,
+      {
+        audience: 'synthetic-audience',
+        issue: {
+          async execute() {
+            throw new Error('Unexpected token request');
+          },
+        },
+        jwks: { keys: [] },
+      },
     );
     const metadata = { profile: { theme: 'dark', choices: [1, null] } };
     const payload = {

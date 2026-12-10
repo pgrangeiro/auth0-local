@@ -1,4 +1,4 @@
-import { buildApp } from '#infrastructure/api/app';
+import { buildApp as createApp } from '#infrastructure/api/app';
 import { getHttpsConfig } from '#infrastructure/config/https.config';
 import { SignupUseCase } from '#domain/identity/signup.use-case';
 import { DuplicateIdentityError } from '#domain/identity/duplicate-identity.error';
@@ -7,6 +7,20 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+
+const buildApp = (
+  config: Parameters<typeof createApp>[0],
+  signup: Parameters<typeof createApp>[1],
+) =>
+  createApp(config, signup, {
+    audience: 'synthetic-audience',
+    issue: {
+      async execute() {
+        throw new Error('Unexpected token request');
+      },
+    },
+    jwks: { keys: [] },
+  });
 
 describe('signup HTTP contract', () => {
   const directory = mkdtempSync(join(tmpdir(), 'auth0-signup-tls-'));

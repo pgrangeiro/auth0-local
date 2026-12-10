@@ -5,13 +5,20 @@ import {
   invalidRequest,
   registerSignupRoute,
 } from '#infrastructure/api/routes/signup';
+import {
+  invalidTokenRequest,
+  registerTokenRoutes,
+  type TokenRoutes,
+} from '#infrastructure/api/routes/token';
 import type { SignupUseCase } from '#domain/identity/signup.use-case';
+import formbody from '@fastify/formbody';
 import Fastify from 'fastify';
 import { readFileSync } from 'node:fs';
 
 const buildApp = (
   config: HttpsConfig,
   signup: Pick<SignupUseCase, 'execute'>,
+  token: TokenRoutes,
 ) => {
   const app = Fastify({
     https: {
@@ -25,6 +32,7 @@ const buildApp = (
   });
 
   registerCors(app, config.allowedOrigins);
+  app.register(formbody);
   app.setErrorHandler((error, request, reply) => {
     const status =
       error instanceof Error &&
@@ -40,11 +48,14 @@ const buildApp = (
     }
     if (request.routeOptions.url === '/dbconnections/signup' && status === 400)
       return reply.code(400).send(invalidRequest);
+    if (request.routeOptions.url === '/oauth/token' && status === 400)
+      return reply.code(400).send(invalidTokenRequest);
     return reply.code(status).send();
   });
   app.setNotFoundHandler((request, reply) => reply.code(404).send());
   registerHealthRoute(app);
   registerSignupRoute(app, signup);
+  registerTokenRoutes(app, token);
   return app;
 };
 

@@ -20,33 +20,41 @@ src/
       duplicate-identity.error.ts
       identity.repository.port.ts
       password-cryptography.provider.port.ts
+      access-token.provider.port.ts
       registration-gate.provider.port.ts
       user-metadata.ts
       signup.use-case.ts
       create-identity.use-case.ts
       authenticate-identity.use-case.ts
+      issue-access-token.use-case.ts
+      issued-access-token.ts
   infrastructure/
     api/
       app.ts
       plugins/cors.ts
       routes/health.ts
       routes/signup.ts
+      routes/token.ts
     config/
       https.config.ts
       mongodb.config.ts
       registration-gate.config.ts
+      token.config.ts
     cryptography/
       password-scrypt.provider.adapter.ts
+      access-token-jose.provider.adapter.ts
     gateways/
       registration-gate-http.provider.adapter.ts
     persistence/
       database-mongoose.connection.adapter.ts
+      signing-key.model.ts
       identity/
         identity.model.ts
         identity-mongoose.repository.adapter.ts
     dependency-injection/
       initialize-identity-store.ts
       initialize-identities.ts
+      initialize-signing-key.ts
     cli/
       reset-compose.ts
       reset-identities.ts
@@ -101,6 +109,8 @@ verification contracts. Creation and authentication use cases depend on those
 ports instead of concrete adapters.
 The signup use case checks a registration gate before identity creation. The
 gate port receives synthetic signup data and returns explicit outcomes.
+The token use case authenticates through the identity use case and signs
+through an access-token provider port.
 
 Preserve connection-scoped normalized-email uniqueness, case-sensitive
 connections, original email, stable `auth0|<UUID>` subjects, and unmodified
@@ -121,17 +131,21 @@ keep natural names rather than artificial role suffixes.
   route code must not read `process.env`.
 - **Cryptography:** the scrypt adapter owns its existing cost parameters,
   versioned salt/hash format, and timing-safe verification. Share format
-  validation where required rather than duplicating it.
+  validation where required rather than duplicating it. The JOSE adapter signs
+  access tokens and exposes public JWK material only.
 - **Gateways:** the registration gate adapter sends the configured local
   request with a bounded timeout, no redirects or retries, and verified HTTPS.
 - **Persistence:** the connection adapter owns isolated connection lifetime and
   finite timeouts. The identity model owns schema and index declarations; the
   repository adapter owns queries, raw-record mapping/validation, duplicate-key
-  translation, and identity-only reset.
+  translation, and identity-only reset. A separate singleton model stores the
+  local signing key.
 - **Composition:** `initialize-identity-store` connects storage and ensures
   indexes before returning a repository and cleanup handle.
   `initialize-identities` constructs the two use cases with repository and
-  password adapters. Prefer a few focused factories over many initializer files.
+  password adapters. `initialize-signing-key` atomically initializes the
+  persisted key using a short-lived connection. Prefer a few focused factories
+  over many initializer files.
 - **CLI:** confirmation, process execution, fixed diagnostics, and explicit
   resource cleanup. Simple administrative deletion can invoke the repository's
   reset capability without a one-line use-case wrapper.
@@ -194,6 +208,5 @@ confirmed stopped-app reset using task-owned synthetic resources.
 ## Scope
 
 This is a local development simulator, not a deployable identity provider.
-The token endpoint, signing-key lifecycle, and a complete DDD framework are not
-implemented. Feature behavior is specified separately in the
-[feature index](README.md).
+Key rotation, revocation, and a complete DDD framework are not implemented.
+Feature behavior is specified separately in the [feature index](README.md).

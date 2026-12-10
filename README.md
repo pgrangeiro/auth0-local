@@ -8,8 +8,8 @@ A local Auth0 simulator for developing without contacting Auth0.
 ## Status
 
 The Fastify service exposes HTTPS readiness and browser CORS handling. Internal
-identity storage, registration-gated signup, and password verification are
-implemented with Mongoose/MongoDB; the token endpoint is not yet implemented.
+identity storage, registration-gated signup, password-grant tokens, and JWKS
+are implemented with Mongoose/MongoDB.
 
 The intended first version supports local web, iOS simulator, and Android
 emulator development. It is not a complete Auth0 replacement and does not
@@ -42,6 +42,8 @@ chmod 640 .certs/key.pem
 export TLS_GID="$(id -g)"
 export ALLOWED_ORIGINS="http://localhost:8081"
 export REGISTRATION_GATE_URL="http://host.docker.internal:3000/registration/check"
+export API_AUDIENCE="https://api.example.test"
+export PASSWORD_CONNECTION="Database"
 ```
 
 `mkcert -install` changes local certificate trust; perform it explicitly on your
@@ -50,6 +52,9 @@ configuration, and emulator instructions.
 The registration gate must be a trusted local service implementing the
 [gate contract](docs/03-database-signup.md); this example does not start one.
 HTTP exposes signup metadata to network peers; prefer verified HTTPS.
+The configured audience and connection must match the local client. Optionally
+set `ACCESS_TOKEN_TTL_SECONDS` (default 3600). See
+[password grant](docs/04-password-grant.md) for token and signing-key behavior.
 
 Run the compiled local service:
 
@@ -66,7 +71,7 @@ docker-compose -f compose.yaml -f compose.dev.yaml up --build
 Both use the same host port; run only one at a time. Stop with `Ctrl+C`.
 The readiness endpoint is `https://localhost:8443/health` and returns
 `{"status":"ok"}`. It is published only on host loopback, but is reachable from
-the Docker network. Signup is available; the token route still returns `404`.
+the Docker network. Signup, password grant, and JWKS endpoints are available.
 
 ```sh
 curl --cacert "$(mkcert -CAROOT)/rootCA.pem" https://localhost:8443/health
@@ -77,7 +82,8 @@ curl --cacert "$(mkcert -CAROOT)/rootCA.pem" https://localhost:8443/health
 Compose stores synthetic identities in its `identities` named volume. Ordinary
 stops and container recreation preserve it; `down --volumes` deletes it.
 The app requires `MONGODB_URI` (set to `mongodb://mongodb:27017` in Compose).
-The simulator uses the `auth0_local` database's `identities` collection.
+The simulator uses the `auth0_local` database's `identities` and `signing_keys`
+collections. The private signing key is stored unencrypted in the local volume.
 
 After installing dependencies and building the selected app image:
 

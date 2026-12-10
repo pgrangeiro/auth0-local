@@ -2,8 +2,11 @@ import { buildApp } from '#infrastructure/api/app';
 import { getHttpsConfig } from '#infrastructure/config/https.config';
 import { getDatabaseUri } from '#infrastructure/config/mongodb.config';
 import { getRegistrationGateUrl } from '#infrastructure/config/registration-gate.config';
+import { getTokenConfig } from '#infrastructure/config/token.config';
 import { SignupUseCase } from '#domain/identity/signup.use-case';
+import { IssueAccessTokenUseCase } from '#domain/identity/issue-access-token.use-case';
 import { initializeIdentities } from '#infrastructure/dependency-injection/initialize-identities';
+import { initializeSigningKey } from '#infrastructure/dependency-injection/initialize-signing-key';
 import { RegistrationGateHttpProviderAdapter } from '#infrastructure/gateways/registration-gate-http.provider.adapter';
 import {
   initializeIdentityStore,
@@ -26,21 +29,37 @@ const startServer = async (): Promise<void> => {
     const config = getHttpsConfig(process.env);
     const uri = getDatabaseUri(process.env);
     const gateUrl = getRegistrationGateUrl(process.env);
+    const tokenConfig = getTokenConfig(process.env);
     store = await initializeIdentityStore(uri);
     const identities = initializeIdentities(store.repository);
+    const signer = await initializeSigningKey(
+      uri,
+      config.issuer,
+      tokenConfig.audience,
+    );
     app = buildApp(
       config,
       new SignupUseCase(
         new RegistrationGateHttpProviderAdapter(gateUrl),
         identities.createIdentity,
       ),
+      {
+        audience: tokenConfig.audience,
+        issue: new IssueAccessTokenUseCase(
+          identities.authenticateIdentity,
+          signer,
+          tokenConfig.connection,
+          tokenConfig.lifetimeSeconds,
+        ),
+        jwks: signer.publicKeys(),
+      },
     );
     await app.listen({ port: config.port, host: config.host });
     console.log('Local development only; not a deployable identity provider.');
     console.log(`HTTPS readiness server listening at ${config.issuer}`);
   } catch {
     console.error(
-      'Simulator startup failed; check HTTPS, MongoDB and registration gate configuration',
+      'Simulator startup failed; check HTTPS, MongoDB, registration gate and token configuration',
     );
     process.exitCode = 1;
     try {

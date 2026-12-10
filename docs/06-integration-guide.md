@@ -42,6 +42,8 @@ the simulator does not implement those endpoints.
 
 ## Open decisions
 
-Local HTTPS, identity storage, and the registration-gate signup contract are
-documented in their feature guides. The complete integration flow remains
-dependent on the unimplemented token and JWKS features.
+Local HTTPS, identity storage, registration-gated signup, password grant, and
+JWKS are documented in their feature guides. Configure the consumer to validate
+the simulator's exact issuer and audience and trust the local public CA without
+disabling verification. The complete consumer session flow and mobile-platform
+checks remain unverified.

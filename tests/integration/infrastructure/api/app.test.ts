@@ -11,11 +11,23 @@ import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 const buildApp = (config: HttpsConfig) =>
-  createApp(config, {
-    async execute() {
-      throw new Error('Unexpected signup');
+  createApp(
+    config,
+    {
+      async execute() {
+        throw new Error('Unexpected signup');
+      },
     },
-  });
+    {
+      audience: 'synthetic-audience',
+      issue: {
+        async execute() {
+          throw new Error('Unexpected token request');
+        },
+      },
+      jwks: { keys: [] },
+    },
+  );
 
 describe('HTTPS readiness and CORS', () => {
   const directory = mkdtempSync(join(tmpdir(), 'auth0-local-tls-'));
@@ -82,7 +94,7 @@ describe('HTTPS readiness and CORS', () => {
     );
     const unsupported = await app.inject({
       method: 'POST',
-      url: '/oauth/token',
+      url: '/unimplemented',
       headers: { origin, 'content-type': 'application/json' },
       payload: '{',
     });
@@ -92,7 +104,7 @@ describe('HTTPS readiness and CORS', () => {
 
     const forbidden = await app.inject({
       method: 'POST',
-      url: '/oauth/token',
+      url: '/unimplemented',
       headers: {
         origin: 'http://untrusted.example',
         'content-type': 'application/json',
@@ -190,7 +202,7 @@ describe('HTTPS readiness and CORS', () => {
         preflight.headers['access-control-allow-credentials'],
       ).toBeUndefined();
       const response = await send(path, { Origin: origin }, 'POST');
-      expect(response.status).toBe(path === '/oauth/token' ? 404 : 400);
+      expect(response.status).toBe(400);
       expect(response.headers['access-control-allow-origin']).toBe(origin);
       expect(response.headers.vary).toBe('Origin');
     },

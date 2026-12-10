@@ -7,8 +7,8 @@ See [Architecture](architecture.md) for code organization, dependency boundaries
 composition, and testing guidance. Feature contracts are described below.
 
 These documents describe the feature scope. Local HTTPS, CORS, persistent
-identities, registration-gated signup, password verification, and explicit
-identity reset are implemented. The token endpoint remains planned.
+identities, registration-gated signup, password-grant tokens, JWKS, and
+explicit identity reset are implemented.
 
 The first version simulates a focused Auth0 database-signup and password-grant
 flow for local web, iOS simulator, and Android emulator development. It is not
