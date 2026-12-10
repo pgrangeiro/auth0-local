@@ -166,6 +166,11 @@ cryptography. Cryptography adapter tests verify actual salt/hash behavior and
 failure cases. Persistence tests use isolated `mongodb-memory-server` instances;
 API tests use injection where possible and focused trusted-HTTPS checks.
 
+The separately selected `pnpm test:compose` suite owns Docker startup, synthetic
+TLS, container recreation, confirmation checks, and identity-only reset.
+Its `*.compose.test.ts` files are excluded from the default suite. CI runs it
+for both execution modes; cleanup targets only its unique Compose project.
+
 Preserve coverage for legacy stored records, independent connections,
 concurrent duplicate rejection, reset isolation, corrupt data, and explicit
 failures. Keep the Docker lifecycle fixture as test-only code; do not expose

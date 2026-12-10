@@ -108,6 +108,19 @@ The local secret scan checks staged changes. GitHub Actions runs the checks,
 scans the full Git history with Gitleaks, and verifies both Compose workflows
 on pushes and pull requests.
 
+Run the isolated Docker lifecycle test separately (requires Docker, Compose,
+OpenSSL, and a free port 8443):
+
+```sh
+pnpm test:compose
+COMPOSE_MODE=development pnpm test:compose
+```
+
+It creates temporary certificates and a unique Compose project, then removes
+its containers and identity volume. The normal `pnpm test` suite stays Docker-free.
+The Docker test uses standalone `docker-compose` on macOS and `docker compose`
+on Linux.
+
 ## License
 
 [MIT](LICENSE)

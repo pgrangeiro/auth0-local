@@ -45,62 +45,16 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4.2.2
-      - name: Generate temporary TLS certificates
-        run: |
-          mkdir -p "${RUNNER_TEMP}/tls"
-          export TLS_CERT_PATH="${RUNNER_TEMP}/tls/cert.pem"
-          export TLS_KEY_PATH="${RUNNER_TEMP}/tls/key.pem"
-          openssl req -x509 -newkey rsa:2048 -nodes -keyout "${RUNNER_TEMP}/tls/ca-key.pem" -out "${RUNNER_TEMP}/tls/ca.pem" -days 1 -subj "/CN=Local test CA"
-          openssl req -new -newkey rsa:2048 -nodes -keyout "${TLS_KEY_PATH}" -out "${RUNNER_TEMP}/tls/server.csr" -subj "/CN=localhost"
-          printf 'subjectAltName=DNS:localhost,IP:127.0.0.1,IP:::1\nextendedKeyUsage=serverAuth\n' > "${RUNNER_TEMP}/tls/extensions"
-          openssl x509 -req -in "${RUNNER_TEMP}/tls/server.csr" -CA "${RUNNER_TEMP}/tls/ca.pem" -CAkey "${RUNNER_TEMP}/tls/ca-key.pem" -CAcreateserial -out "${TLS_CERT_PATH}" -days 1 -extfile "${RUNNER_TEMP}/tls/extensions"
-          chmod 640 "${TLS_KEY_PATH}"
-          {
-            echo "TLS_CERT_PATH=${TLS_CERT_PATH}"
-            echo "TLS_KEY_PATH=${TLS_KEY_PATH}"
-            echo "TLS_GID=$(id -g)"
-          } >> "${GITHUB_ENV}"
-      - name: Start compiled service
-        if: matrix.mode == 'compiled'
-        run: docker compose -f compose.yaml up --build --detach
-      - name: Start development service
-        if: matrix.mode == 'development'
-        run: docker compose -f compose.yaml -f compose.dev.yaml up --build --detach
-      - name: Check readiness
-        run: |
-          response="$(curl --cacert "${RUNNER_TEMP}/tls/ca.pem" --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 1 --max-time 2 https://localhost:8443/health)"
-          test "${response}" = '{"status":"ok"}'
-      - name: Verify persistent identities and stopped-app reset
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4.1.0
+      - name: Set up Node.js
+        uses: actions/setup-node@v4.4.0
+        with:
+          node-version: '26.15.0'
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Test Compose identity lifecycle
         env:
-          MODE: ${{ matrix.mode }}
-        run: |
-          compose=(docker compose -f compose.yaml)
-          node=(node)
-          reset=(node dist/infrastructure/cli/reset-identities.js)
-          if [ "${MODE}" = development ]; then
-            compose+=(-f compose.dev.yaml)
-            node+=(--conditions=development)
-            reset=(node --conditions=development src/infrastructure/cli/reset-identities.ts)
-          fi
-          fixture=(-v "${PWD}/tests/integration/fixtures/identity-lifecycle.ts:/app/identity-lifecycle.ts:ro")
-          "${compose[@]}" run --rm --no-deps "${fixture[@]}" app "${node[@]}" /app/identity-lifecycle.ts create
-          "${compose[@]}" stop app mongodb
-          "${compose[@]}" rm --force app mongodb
-          "${compose[@]}" up --detach
-          curl --cacert "${RUNNER_TEMP}/tls/ca.pem" --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 1 --max-time 2 https://localhost:8443/health
-          "${compose[@]}" run --rm --no-deps "${fixture[@]}" app "${node[@]}" /app/identity-lifecycle.ts verify
-          if "${compose[@]}" run --rm --no-deps app "${reset[@]}"; then
-            echo "Reset succeeded without confirmation"
-            exit 1
-          fi
-          test -n "$("${compose[@]}" ps --status running --quiet app)"
-          "${compose[@]}" stop app
-          "${compose[@]}" run --rm --no-deps app "${reset[@]}" --confirm
-          test -z "$("${compose[@]}" ps --status running --quiet app)"
-          "${compose[@]}" up --detach
-          "${compose[@]}" run --rm --no-deps "${fixture[@]}" app "${node[@]}" /app/identity-lifecycle.ts verify-reset
-      - name: Stop services
-        if: always()
-        run: |
-          docker compose -f compose.yaml -f compose.dev.yaml down --volumes
-          rm -f "${RUNNER_TEMP}/tls/ca-key.pem" "${RUNNER_TEMP}/tls/ca.pem" "${RUNNER_TEMP}/tls/server.csr" "${RUNNER_TEMP}/tls/extensions" "${RUNNER_TEMP}/tls/ca.srl" "${TLS_CERT_PATH}" "${TLS_KEY_PATH}"
+          COMPOSE_MODE: ${{ matrix.mode }}
+        run: pnpm test:compose

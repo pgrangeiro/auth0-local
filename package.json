@@ -31,6 +31,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
+    "test:compose": "vitest run --config vitest.compose.config.ts",
     "secret-scan": "gitleaks git --staged",
     "prepare": "husky"
   },
