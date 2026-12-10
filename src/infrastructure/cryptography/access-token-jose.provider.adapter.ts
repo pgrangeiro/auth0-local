@@ -1,7 +1,7 @@
 import type {
   AccessTokenClaims,
   AccessTokenProviderPort,
-} from '#domain/identity/access-token.provider.port';
+} from '#domain/access-token/access-token.provider.port';
 import {
   calculateJwkThumbprint,
   exportJWK,

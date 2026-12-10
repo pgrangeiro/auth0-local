@@ -1,10 +1,10 @@
-import type { Identity } from '#domain/identity/identity';
 import type { CreateIdentityUseCase } from '#domain/identity/create-identity.use-case';
+import type { Identity } from '#domain/identity/identity';
+import type { JsonObject } from '#domain/identity/user-metadata';
 import type {
   RegistrationGateProviderPort,
   RegistrationGateResult,
-} from '#domain/identity/registration-gate.provider.port';
-import type { JsonObject } from '#domain/identity/user-metadata';
+} from '#domain/registration-gate/registration-gate.provider.port';
 
 type SignupInput = {
   clientId: string;
@@ -58,4 +58,4 @@ class SignupUseCase {
   }
 }
 
-export { SignupUseCase, RegistrationGateError, type SignupInput };
+export { RegistrationGateError, SignupUseCase, type SignupInput };

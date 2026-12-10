@@ -3,7 +3,7 @@ import { getHttpsConfig } from '#infrastructure/config/https.config';
 import { initializeIdentities } from '#infrastructure/dependency-injection/initialize-identities';
 import { initializeIdentityStore } from '#infrastructure/dependency-injection/initialize-identity-store';
 import { initializeSigningKey } from '#infrastructure/dependency-injection/initialize-signing-key';
-import { IssueAccessTokenUseCase } from '#domain/identity/issue-access-token.use-case';
+import { IssueAccessTokenUseCase } from '#domain/access-token/issue-access-token.use-case';
 import { SignupUseCase } from '#domain/identity/signup.use-case';
 import {
   createLocalJWKSet,

@@ -1,3 +1,4 @@
+import type { PasswordCryptographyProviderPort } from '#domain/cryptography/password-cryptography.provider.port';
 import type { Identity } from '#domain/identity/identity';
 import {
   publicIdentity,
@@ -5,7 +6,6 @@ import {
 } from '#domain/identity/identity-credentials';
 import { identityKey } from '#domain/identity/identity-key';
 import type { IdentityRepositoryPort } from '#domain/identity/identity.repository.port';
-import type { PasswordCryptographyProviderPort } from '#domain/identity/password-cryptography.provider.port';
 import type { JsonObject } from '#domain/identity/user-metadata';
 import { randomUUID } from 'node:crypto';
 

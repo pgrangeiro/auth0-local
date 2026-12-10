@@ -1,4 +1,4 @@
-import type { IssueAccessTokenUseCase } from '#domain/identity/issue-access-token.use-case';
+import type { IssueAccessTokenUseCase } from '#domain/access-token/issue-access-token.use-case';
 import type { FastifyInstance } from 'fastify';
 import type { JWK } from 'jose';
 import { parse } from 'lossless-json';
@@ -108,4 +108,4 @@ const registerTokenRoutes = (app: FastifyInstance, token: TokenRoutes) => {
   });
 };
 
-export { registerTokenRoutes, invalidTokenRequest, type TokenRoutes };
+export { invalidTokenRequest, registerTokenRoutes, type TokenRoutes };

@@ -1,18 +1,18 @@
+import { IssueAccessTokenUseCase } from '#domain/access-token/issue-access-token.use-case';
+import { SignupUseCase } from '#domain/identity/signup.use-case';
 import { buildApp } from '#infrastructure/api/app';
-import { getHttpsConfig } from '#infrastructure/config/https.config';
 import { loadEnvironment } from '#infrastructure/config/environment.config';
+import { getHttpsConfig } from '#infrastructure/config/https.config';
 import { getDatabaseUri } from '#infrastructure/config/mongodb.config';
 import { getRegistrationGateUrl } from '#infrastructure/config/registration-gate.config';
 import { getTokenConfig } from '#infrastructure/config/token.config';
-import { SignupUseCase } from '#domain/identity/signup.use-case';
-import { IssueAccessTokenUseCase } from '#domain/identity/issue-access-token.use-case';
 import { initializeIdentities } from '#infrastructure/dependency-injection/initialize-identities';
-import { initializeSigningKey } from '#infrastructure/dependency-injection/initialize-signing-key';
-import { RegistrationGateHttpProviderAdapter } from '#infrastructure/gateways/registration-gate-http.provider.adapter';
 import {
   initializeIdentityStore,
   type IdentityStore,
 } from '#infrastructure/dependency-injection/initialize-identity-store';
+import { initializeSigningKey } from '#infrastructure/dependency-injection/initialize-signing-key';
+import { RegistrationGateHttpProviderAdapter } from '#infrastructure/gateways/registration-gate-http.provider.adapter';
 
 const startServer = async (): Promise<void> => {
   try {

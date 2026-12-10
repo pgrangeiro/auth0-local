@@ -1,4 +1,4 @@
-import { IssueAccessTokenUseCase } from '#domain/identity/issue-access-token.use-case';
+import { IssueAccessTokenUseCase } from '#domain/access-token/issue-access-token.use-case';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 describe('access token issuance', () => {

@@ -13,21 +13,24 @@ adapters and explicit composition:
 ```text
 src/
   domain/
+    access-token/
+      access-token.provider.port.ts
+      issue-access-token.use-case.ts
+      issued-access-token.ts
+    cryptography/
+      password-cryptography.provider.port.ts
     identity/
       identity.ts
       identity-credentials.ts
       identity-key.ts
       duplicate-identity.error.ts
       identity.repository.port.ts
-      password-cryptography.provider.port.ts
-      access-token.provider.port.ts
-      registration-gate.provider.port.ts
       user-metadata.ts
       signup.use-case.ts
       create-identity.use-case.ts
       authenticate-identity.use-case.ts
-      issue-access-token.use-case.ts
-      issued-access-token.ts
+    registration-gate/
+      registration-gate.provider.port.ts
   infrastructure/
     api/
       app.ts
@@ -62,6 +65,7 @@ src/
   server.ts
 tests/
   unit/
+    domain/access-token/
     domain/identity/
     infrastructure/config/
     infrastructure/cryptography/

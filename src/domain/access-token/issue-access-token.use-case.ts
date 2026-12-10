@@ -1,6 +1,6 @@
+import type { AccessTokenProviderPort } from '#domain/access-token/access-token.provider.port';
+import type { IssuedAccessToken } from '#domain/access-token/issued-access-token';
 import type { AuthenticateIdentityUseCase } from '#domain/identity/authenticate-identity.use-case';
-import type { AccessTokenProviderPort } from '#domain/identity/access-token.provider.port';
-import type { IssuedAccessToken } from '#domain/identity/issued-access-token';
 import { randomUUID } from 'node:crypto';
 
 type IssueAccessTokenInput = {

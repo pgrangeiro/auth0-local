@@ -1,4 +1,4 @@
-import type { PasswordCryptographyProviderPort } from '#domain/identity/password-cryptography.provider.port';
+import type { PasswordCryptographyProviderPort } from '#domain/cryptography/password-cryptography.provider.port';
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 
 const cost = 131072;

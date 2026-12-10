@@ -2,7 +2,7 @@ import type {
   RegistrationGateInput,
   RegistrationGateProviderPort,
   RegistrationGateResult,
-} from '#domain/identity/registration-gate.provider.port';
+} from '#domain/registration-gate/registration-gate.provider.port';
 
 const deadlineMs = 5000;
 

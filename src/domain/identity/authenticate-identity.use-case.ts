@@ -1,8 +1,8 @@
+import type { PasswordCryptographyProviderPort } from '#domain/cryptography/password-cryptography.provider.port';
 import type { Identity } from '#domain/identity/identity';
 import { publicIdentity } from '#domain/identity/identity-credentials';
 import { identityKey } from '#domain/identity/identity-key';
 import type { IdentityRepositoryPort } from '#domain/identity/identity.repository.port';
-import type { PasswordCryptographyProviderPort } from '#domain/identity/password-cryptography.provider.port';
 
 type AuthenticateIdentityInput = {
   connection: string;
