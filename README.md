@@ -11,6 +11,8 @@ The intended first version supports local web, iOS simulator, and Android
 emulator development. It is not a complete Auth0 replacement and does not
 verify real Auth0 tenant configuration.
 
+Planned capabilities are described in the [feature documentation](docs/README.md).
+
 ## Requirements
 
 - Docker and Docker Compose. The commands below use the standalone
