@@ -54,5 +54,6 @@ The response is `{"status":"ok"}`. Stop with `Ctrl+C`. Compose persists
 identities and signing keys in a local volume; see
 [identity reset](docs/02-test-identities.md#explicit-reset) for cleanup.
 
-See [feature documentation](docs/README.md) for configuration and integration,
-or [CONTRIBUTING.md](CONTRIBUTING.md) to work on the project.
+See the [integration guide](docs/06-integration-guide.md) to connect a client
+and consumer API, [feature documentation](docs/README.md) for behavior, or
+[CONTRIBUTING.md](CONTRIBUTING.md) to work on the project.
