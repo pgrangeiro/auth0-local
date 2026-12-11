@@ -3,6 +3,8 @@ import { getHttpsConfig } from '#infrastructure/config/https.config';
 import { initializeIdentities } from '#infrastructure/dependency-injection/initialize-identities';
 import { initializeIdentityStore } from '#infrastructure/dependency-injection/initialize-identity-store';
 import { initializeSigningKey } from '#infrastructure/dependency-injection/initialize-signing-key';
+import { initializeAuthenticationFlows } from '#infrastructure/dependency-injection/initialize-authentication-flows';
+import { ConsoleFlowLoggerAdapter } from '#infrastructure/logging/console-flow-logger.adapter';
 import { IssueAccessTokenUseCase } from '#domain/access-token/issue-access-token.use-case';
 import { SignupUseCase } from '#domain/identity/signup.use-case';
 import {
@@ -83,23 +85,28 @@ describe('password grant over HTTPS', () => {
       issuer,
       audience,
     );
+    const flows = initializeAuthenticationFlows(
+      new SignupUseCase(
+        { check: async () => 'confirmed' },
+        identities.createIdentity,
+      ),
+      new IssueAccessTokenUseCase(
+        identities.authenticateIdentity,
+        signer,
+        'Database',
+        3600,
+      ),
+      new ConsoleFlowLoggerAdapter(),
+    );
     app = buildApp(
       getHttpsConfig({
         TLS_CERT_PATH: cert,
         TLS_KEY_PATH: key,
         ALLOWED_ORIGINS: 'http://localhost:8081',
       }),
-      new SignupUseCase(
-        { check: async () => 'confirmed' },
-        identities.createIdentity,
-      ),
+      flows.signup,
       {
-        issue: new IssueAccessTokenUseCase(
-          identities.authenticateIdentity,
-          signer,
-          'Database',
-          3600,
-        ),
+        issue: flows.issue,
         audience,
         jwks: signer.publicKeys(),
       },
@@ -116,6 +123,91 @@ describe('password grant over HTTPS', () => {
     await store?.close();
     await database?.stop();
     rmSync(directory, { recursive: true, force: true });
+  });
+
+  it('keeps successful and failed authentication data out of application logs', async () => {
+    const stdout = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const stderr = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const signup = {
+      client_id: 'client-sentinel',
+      connection: 'Database',
+      email: 'logs@example.test',
+      password: 'password-sentinel',
+      user_metadata: { signupGrant: 'grant-sentinel' },
+    };
+    const tokenRequest = {
+      grant_type: 'password',
+      client_id: signup.client_id,
+      audience,
+      username: signup.email,
+      password: signup.password,
+    };
+    try {
+      expect(
+        (
+          await app.inject({
+            method: 'POST',
+            url: '/dbconnections/signup',
+            payload: signup,
+          })
+        ).statusCode,
+      ).toBe(200);
+      const login = await app.inject({
+        method: 'POST',
+        url: '/oauth/token',
+        payload: tokenRequest,
+      });
+      expect(login.statusCode).toBe(200);
+      const token = login.json<{ access_token: string }>().access_token;
+      expect(
+        (
+          await app.inject({
+            method: 'POST',
+            url: '/oauth/token',
+            payload: { ...tokenRequest, password: 'wrong-sentinel' },
+          })
+        ).statusCode,
+      ).toBe(400);
+      expect(
+        (
+          await app.inject({
+            method: 'POST',
+            url: '/dbconnections/signup',
+            payload: signup,
+          })
+        ).statusCode,
+      ).toBe(409);
+      expect(
+        (
+          await app.inject({
+            method: 'POST',
+            url: '/oauth/token',
+            headers: { 'content-type': 'application/json' },
+            payload: '{',
+          })
+        ).statusCode,
+      ).toBe(400);
+      const captured = [...stdout.mock.calls, ...stderr.mock.calls]
+        .flat()
+        .join('\n');
+      for (const secret of [
+        signup.client_id,
+        signup.email,
+        signup.password,
+        signup.user_metadata.signupGrant,
+        'wrong-sentinel',
+        token,
+        JSON.stringify(signup),
+        JSON.stringify(tokenRequest),
+      ])
+        expect(captured.includes(secret)).toBe(false);
+      expect(captured.includes('"signup"')).toBe(true);
+      expect(captured.includes('issue-access-token')).toBe(true);
+      expect(captured.includes('rejected')).toBe(true);
+    } finally {
+      stdout.mockRestore();
+      stderr.mockRestore();
+    }
   });
 
   const getJwks = (trusted: boolean, servername = 'localhost') =>
@@ -303,6 +395,83 @@ describe('password grant over HTTPS', () => {
       expect(log).toHaveBeenCalledWith('Token issuance failed');
     } finally {
       log.mockRestore();
+      await failingApp.close();
+    }
+  });
+
+  it('logs gate and token failures without leaking data or creating identities', async () => {
+    const stdout = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const stderr = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const create = vi.fn();
+    const gate = vi
+      .fn()
+      .mockResolvedValueOnce('rejected')
+      .mockResolvedValueOnce('unavailable');
+    const failure = new Error('operation-error-sentinel');
+    const flows = initializeAuthenticationFlows(
+      new SignupUseCase({ check: gate }, { execute: create }),
+      {
+        execute: async () => {
+          throw failure;
+        },
+      },
+      new ConsoleFlowLoggerAdapter(),
+    );
+    const failingApp = buildApp(
+      getHttpsConfig({ TLS_CERT_PATH: cert, TLS_KEY_PATH: key }),
+      flows.signup,
+      { issue: flows.issue, audience, jwks: { keys: [] } },
+    );
+    const signup = {
+      client_id: 'synthetic-client',
+      connection: 'Database',
+      email: 'gate@example.test',
+      password: 'gate-password-sentinel',
+      user_metadata: { signupGrant: 'gate-grant-sentinel' },
+    };
+    try {
+      expect(
+        (
+          await failingApp.inject({
+            method: 'POST',
+            url: '/dbconnections/signup',
+            payload: signup,
+          })
+        ).statusCode,
+      ).toBe(403);
+      expect(
+        (
+          await failingApp.inject({
+            method: 'POST',
+            url: '/dbconnections/signup',
+            payload: signup,
+          })
+        ).statusCode,
+      ).toBe(502);
+      expect(create).not.toHaveBeenCalled();
+      const response = await failingApp.inject({
+        method: 'POST',
+        url: '/oauth/token',
+        payload: input,
+      });
+      expect(response.statusCode).toBe(500);
+      expect(response.json()).toMatchObject({ error: 'server_error' });
+      const captured = [...stdout.mock.calls, ...stderr.mock.calls]
+        .flat()
+        .join('\n');
+      for (const secret of [
+        signup.email,
+        signup.password,
+        signup.user_metadata.signupGrant,
+        input.password,
+        failure.message,
+      ])
+        expect(captured.includes(secret)).toBe(false);
+      expect(captured.includes('"state":"rejected"')).toBe(true);
+      expect(captured.includes('"state":"failed"')).toBe(true);
+    } finally {
+      stdout.mockRestore();
+      stderr.mockRestore();
       await failingApp.close();
     }
   });

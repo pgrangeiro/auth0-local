@@ -1,35 +1,57 @@
 # Development isolation and safe failures
 
-## Outcome
+This simulator is for local development only, not a deployable identity
+provider. Use synthetic accounts and trusted local resources. Never commit
+credentials, private keys, or tokens.
 
-Keep identity simulation local-only and prevent sensitive
-authentication data from appearing in storage or logs in unsafe forms.
+## Network and trust boundaries
 
-## Required behavior
+Compose publishes HTTPS only on host loopback and does not publish MongoDB's
+port. The app binds to the container network, and Docker-network peers can
+reach both it and unauthenticated MongoDB. Host execution can bind to
+`0.0.0.0`. MongoDB and registration-gate URLs are configurable and are not
+restricted to local addresses. Loopback publication is not complete network
+isolation; keep the host, Docker network, configured services, and volume
+trusted.
 
-- Use only synthetic accounts; never commit credentials or private keys.
-- Do not expose the simulator to real users or use it as a deployable identity provider.
-- Preserve TLS certificate verification and consumer JWT validation.
-- Keep authentication bodies, passwords, tokens, and signup grants out of logs,
-  including proxy and container logging.
-- Store passwords as hashes.
-- Surface invalid input and operational failures explicitly; do not report
-  successful authentication or signup when the outcome is unconfirmed.
-- Do not weaken consumer client-origin validation to support local ports.
+The simulator requires HTTPS for inbound requests. Gate HTTPS certificate
+verification remains enabled, though HTTP gates are permitted and expose
+metadata to network peers. The consumer must validate JWT signatures, issuer,
+audience and expiry, trust the development CA, and configure its own exact
+origins without bypassing TLS or token verification. See
+[HTTPS setup](01-local-https.md) and [password grant](04-password-grant.md).
 
-## Verification
+## Data and logs
 
-- Local operation does not require disabling TLS or JWT validation, or
-  broadening consumer origin rules (FR-7; AC-9).
-- Authentication payloads and credentials are absent from logs during both
-  successful and failed flows (FR-7; AC-9).
-- Persisted passwords are hashes, not plaintext (FR-7).
+Passwords are stored as salted scrypt hashes. Signup metadata is forwarded to
+the configured registration gate and persisted with the identity; any
+grant in that metadata is therefore also stored and forwarded. Use synthetic
+data only. The MongoDB volume stores the signing key unencrypted. Identity
+reset does not delete this key or revoke issued tokens and sessions; see
+[identity reset](02-test-identities.md#explicit-reset).
 
-## Open decisions
+Fastify request logging is disabled. Signup and token-issuance flow logs
+contain only the fixed flow name, state, and elapsed duration. Expected
+credential mismatches and signup denials are recorded as rejected; operational
+failures as failed. Logs do not include request bodies, passwords, tokens,
+metadata, grants, identity attributes, or raw exception details. Failed log
+writes produce a fixed fallback diagnostic without changing the authentication
+result; if the fallback itself fails, the operation still retains its result.
 
-- Local-only enforcement, network binding, and configuration safeguards.
-- Key and state ownership, filesystem permissions, and reset access controls.
-- Safe operational diagnostics and exact error mapping.
+The application and its Compose container logs are tested with synthetic
+success and failure flows. External proxies, registration gates, consumers,
+and their log collection are separately controlled: configure them not to log
+authentication payloads, tokens, or grants.
 
-These are cross-cutting requirements, not a feature to postpone until after
-credential-bearing flows are implemented.
+## Failures and verification
+
+Malformed input and rejected credentials do not authenticate; denied or
+unavailable gates do not create an identity. Storage and signing failures
+remain failures, not successful responses. Refer to the
+[signup](03-database-signup.md) and [token](04-password-grant.md) contracts for
+specific responses.
+
+Automated tests cover password hashes, TLS and JWT verification failures, exact
+origin handling, safe authentication logging, and both Compose execution
+modes. These tests do not validate real Auth0 configuration, consumer origin
+rules, external logs, or the security of independently managed networks.

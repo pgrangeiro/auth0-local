@@ -8,7 +8,8 @@ composition, and testing guidance. Feature contracts are described below.
 
 These documents describe the feature scope. Local HTTPS, CORS, persistent
 identities, registration-gated signup, password-grant tokens, JWKS, and
-explicit identity reset are implemented.
+explicit identity reset are implemented. The simulator also has local
+development safety safeguards and flow logging.
 
 The first version simulates a focused Auth0 database-signup and password-grant
 flow for local web, iOS simulator, and Android emulator development. It is not

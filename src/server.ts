@@ -6,6 +6,7 @@ import { getHttpsConfig } from '#infrastructure/config/https.config';
 import { getDatabaseUri } from '#infrastructure/config/mongodb.config';
 import { getRegistrationGateUrl } from '#infrastructure/config/registration-gate.config';
 import { getTokenConfig } from '#infrastructure/config/token.config';
+import { initializeAuthenticationFlows } from '#infrastructure/dependency-injection/initialize-authentication-flows';
 import { initializeIdentities } from '#infrastructure/dependency-injection/initialize-identities';
 import {
   initializeIdentityStore,
@@ -13,6 +14,7 @@ import {
 } from '#infrastructure/dependency-injection/initialize-identity-store';
 import { initializeSigningKey } from '#infrastructure/dependency-injection/initialize-signing-key';
 import { RegistrationGateHttpProviderAdapter } from '#infrastructure/gateways/registration-gate-http.provider.adapter';
+import { ConsoleFlowLoggerAdapter } from '#infrastructure/logging/console-flow-logger.adapter';
 
 const startServer = async (): Promise<void> => {
   try {
@@ -46,23 +48,24 @@ const startServer = async (): Promise<void> => {
       config.issuer,
       tokenConfig.audience,
     );
-    app = buildApp(
-      config,
+    const flows = initializeAuthenticationFlows(
       new SignupUseCase(
         new RegistrationGateHttpProviderAdapter(gateUrl),
         identities.createIdentity,
       ),
-      {
-        audience: tokenConfig.audience,
-        issue: new IssueAccessTokenUseCase(
-          identities.authenticateIdentity,
-          signer,
-          tokenConfig.connection,
-          tokenConfig.lifetimeSeconds,
-        ),
-        jwks: signer.publicKeys(),
-      },
+      new IssueAccessTokenUseCase(
+        identities.authenticateIdentity,
+        signer,
+        tokenConfig.connection,
+        tokenConfig.lifetimeSeconds,
+      ),
+      new ConsoleFlowLoggerAdapter(),
     );
+    app = buildApp(config, flows.signup, {
+      audience: tokenConfig.audience,
+      issue: flows.issue,
+      jwks: signer.publicKeys(),
+    });
     await app.listen({ port: config.port, host: config.host });
     console.log('Local development only; not a deployable identity provider.');
     console.log(`HTTPS readiness server listening at ${config.issuer}`);

@@ -40,9 +40,14 @@ try {
       'fixture',
       'signup@example.test',
     );
-    assert.deepEqual(credentials?.userMetadata, {
-      nested: { value: 'synthetic' },
-    });
+    assert.equal(
+      JSON.stringify(credentials?.userMetadata) ===
+        JSON.stringify({
+          nested: { value: 'synthetic' },
+          signupGrant: 'synthetic-grant-sentinel',
+        }),
+      true,
+    );
   } else {
     const sentinel = await consumer.findOne({ marker: 'preserved' });
     assert(sentinel);

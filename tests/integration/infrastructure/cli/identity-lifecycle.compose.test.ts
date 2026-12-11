@@ -130,16 +130,19 @@ describe('Compose identity lifecycle', () => {
       connection: 'fixture',
       email,
       password: 'synthetic-signup-password',
-      user_metadata: { nested: { value: 'synthetic' } },
+      user_metadata: {
+        nested: { value: 'synthetic' },
+        signupGrant: 'synthetic-grant-sentinel',
+      },
     });
 
-  const signIn = () =>
+  const signIn = (password = 'synthetic-signup-password') =>
     send('/oauth/token', {
       grant_type: 'password',
       client_id: 'synthetic-client',
       audience: 'https://api.example.test',
       username: 'signup@example.test',
-      password: 'synthetic-signup-password',
+      password,
     });
 
   const jwks = async (): Promise<JSONWebKeySet> => {
@@ -250,6 +253,21 @@ describe('Compose identity lifecycle', () => {
       (await verifyToken(anotherToken, initialKeys)).payload.jti,
     );
     expect((await signup('denied@example.test')).status).toBe(403);
+    expect((await signIn('wrong-password-sentinel')).status).toBe(400);
+    const logs = await compose(['logs', '--no-color', 'app']);
+    const captured = logs.stdout + logs.stderr;
+    for (const secret of [
+      'synthetic-signup-password',
+      'wrong-password-sentinel',
+      'synthetic-grant-sentinel',
+      'signup@example.test',
+      token,
+      anotherToken,
+    ])
+      expect(captured.includes(secret)).toBe(false);
+    expect(captured.includes('"flow":"signup"')).toBe(true);
+    expect(captured.includes('"flow":"issue-access-token"')).toBe(true);
+    expect(captured.includes('"state":"rejected"')).toBe(true);
     await fixture('create');
     await compose(['stop', 'app', 'mongodb']);
     await compose(['rm', '--force', 'app', 'mongodb']);

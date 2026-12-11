@@ -29,6 +29,9 @@ src/
       signup.use-case.ts
       create-identity.use-case.ts
       authenticate-identity.use-case.ts
+    logging/
+      flow-logger.port.ts
+      log-flow.decorator.ts
     registration-gate/
       registration-gate.provider.port.ts
   infrastructure/
@@ -49,6 +52,8 @@ src/
       access-token-jose.provider.adapter.ts
     gateways/
       registration-gate-http.provider.adapter.ts
+    logging/
+      console-flow-logger.adapter.ts
     persistence/
       database-mongoose.connection.adapter.ts
       signing-key.model.ts
@@ -56,6 +61,7 @@ src/
         identity.model.ts
         identity-mongoose.repository.adapter.ts
     dependency-injection/
+      initialize-authentication-flows.ts
       initialize-identity-store.ts
       initialize-identities.ts
       initialize-signing-key.ts
@@ -140,6 +146,9 @@ keep natural names rather than artificial role suffixes.
   access tokens and exposes public JWK material only.
 - **Gateways:** the registration gate adapter sends the configured local
   request with a bounded timeout, no redirects or retries, and verified HTTPS.
+- **Flow logging:** a domain port and wrapper emit fixed flow, state, and
+  duration fields for signup and token issuance. A console adapter is injected
+  at composition; arguments, results, and raw errors are never logged.
 - **Persistence:** the connection adapter owns isolated connection lifetime and
   finite timeouts. The identity model owns schema and index declarations; the
   repository adapter owns queries, raw-record mapping/validation, duplicate-key
@@ -149,8 +158,9 @@ keep natural names rather than artificial role suffixes.
   indexes before returning a repository and cleanup handle.
   `initialize-identities` constructs the two use cases with repository and
   password adapters. `initialize-signing-key` atomically initializes the
-  persisted key using a short-lived connection. Prefer a few focused factories
-  over many initializer files.
+  persisted key using a short-lived connection. `initialize-authentication-flows`
+  wraps signup and token issuance with the flow logger. Prefer a few focused
+  factories over many initializer files.
 - **CLI:** confirmation, process execution, fixed diagnostics, and explicit
   resource cleanup. Simple administrative deletion can invoke the repository's
   reset capability without a one-line use-case wrapper.
