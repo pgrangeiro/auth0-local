@@ -54,7 +54,7 @@
     "fastify": "^5.12.8",
     "jose": "^6.3.1",
     "lossless-json": "^4.3.4",
-    "mongoose": "^9.13.3",
+    "mongoose": "^9.13.5",
     "zod": "^4.6.7"
   }
 }
